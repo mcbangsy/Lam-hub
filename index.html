@@ -67,6 +67,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 [hidden]{display:none!important}
 #auto,#hub{display:grid;gap:12px;margin-bottom:12px}#auto:empty,#hub:empty{display:none}
 .auto.warn{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}.pill-u{background:var(--red);color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;vertical-align:1px}
+.wform{display:grid;gap:10px}.chips button.on{border-color:var(--accent,#E5322D);color:var(--accent,#E5322D)}
 .rep summary{list-style:none;cursor:pointer}.rep summary::-webkit-details-marker{display:none}.rtext{margin-top:10px;font-size:15px;line-height:1.45}.rtext h4{margin:14px 0 4px;font-size:15px;color:var(--ink)}.rtext p{margin:4px 0}.rtext ul{margin:4px 0;padding-left:20px}.rtext a{color:inherit}.auto p{margin:8px 0}.auto .rec{color:var(--ink)}.auto .row{margin-top:6px}
 .sum .wide,.form .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
 .rcpt{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
@@ -136,12 +137,12 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <div class="card"><div class="hd"><h2>Inbox</h2><small>Last 14 days</small></div><div id="mail" class="state"></div></div>
 </section>
 <section class="view" id="v-assistant">
-  <div class="card" style="display:grid;gap:12px"><div class="hd" style="margin:0"><h2>Ask Claude</h2><small>Knows your jobs and calendar</small></div>
+  <div class="card" style="display:grid;gap:12px"><div class="hd" style="margin:0"><h2>Write it</h2><small>Made from your jobs, calendar &amp; invoices</small></div>
     <div class="chips" id="chips"></div>
-    <textarea id="ask" rows="4" placeholder="e.g. Quote for two camera ops at a point-to-point meeting, 1 day"></textarea>
-    <div class="row"><button class="go" id="askBtn" type="button">Ask Claude</button></div>
-    <p class="note" id="askNote" style="margin:0">Opens the Claude app with your question and job details filled in, so it uses your Claude subscription – no extra cost. Tap send there.</p>
-    <textarea class="out" id="out" rows="6" placeholder="Paste Claude's reply here to save it as a Gmail draft"></textarea>
+    <div id="wForm" class="wform"></div>
+    <div class="row"><button class="go" id="askBtn" type="button">Write it</button></div>
+    <p class="note" id="askNote" style="margin:0">Written right here in the app from your own details – free, nothing is sent anywhere until you save a draft.</p>
+    <textarea class="out" id="out" rows="10" placeholder="Your draft appears here – edit it as you like"></textarea>
     <div class="row"><button id="copyBtn" type="button">Copy</button></div>
     <div id="draftBox" style="display:grid;gap:8px"><input id="to" type="email" placeholder="Recipient email" autocomplete="email"><input id="subj" placeholder="Subject"><button id="draftBtn" type="button">Save to Gmail drafts</button><p class="note" id="draftNote" style="margin:0"></p></div>
   </div>
@@ -164,7 +165,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <div class="row"><button id="dNow" type="button">Back up now</button><button id="dRestore" type="button">Restore from Drive</button></div>
     <div id="dFound" class="note"></div>
     <hr class="rule">
-    <div><b>Claude assistant</b> <span class="note">uses your Claude subscription through the Claude app – no API key, no extra charges</span></div>
+    <div><b>Claude assistant</b> <span class="note">built in – the Write it tab makes drafts itself, free, no AI or API key</span></div>
   </div>
   <div class="card" style="display:grid;gap:12px"><h2>Invoices &amp; tax</h2>
     <p class="note" style="margin:0">Payment details printed on your invoice PDFs. They stay on this phone and never go in the email text.</p>
@@ -175,7 +176,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 11 · Claude assistant uses your subscription (no API key) · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 12 · Write it: quotes, chasers, replies, kit lists and week plans made in the app – free · 8 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -183,7 +184,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <a href="#today"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg>Today</a>
   <a href="#jobs"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Jobs</a>
   <a href="#inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Inbox</a>
-  <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Claude</a>
+  <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Write</a>
   <a href="#more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
 </nav>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
@@ -562,21 +563,57 @@ function renderDrive(){const D=store.get('lam-drive',{});$('dStatus').innerHTML=
 $('dNow').onclick=()=>driveBackup(true);$('dRestore').onclick=()=>restoreDrive(null);
 
 /* ---------- Claude assistant (your own API key, called from this phone) ---------- */
-const PRESETS=[['Quote','Write a clear, friendly quote email for this job, with a line-item breakdown (day rate, kit, travel) in GBP unless I say otherwise, and payment terms of 14 days:'],['Chase payment','Write a polite but firm payment reminder email for my oldest unpaid job, quoting the amount and due date.'],['Kit list','Make a kit and pre-shoot checklist for my next shoot, grouped by camera, audio, power, rigging, comms and admin.'],['Social caption','Write three short social captions (Instagram, LinkedIn, X) about my next shoot, behind-the-scenes tone, with a few hashtags.'],['Reply to enquiry','Write a reply to a new client enquiry asking for date, venue, number of cameras, delivery format and budget:'],['Week plan','Plan my week day by day from my calendar, camera jobs and bar shifts, flagging travel days and invoices to send.']];
-$('chips').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p[0]}</button>`).join('');
-$('chips').onclick=e=>{const i=e.target.dataset.p;if(i!=null){$('ask').value=PRESETS[i][1]+' ';$('ask').focus()}};
-function askContext(){const cut=Date.now()-62*864e5,ymdS=d=>new Date(d).toISOString().slice(0,10);
-  const J=jobs.filter(j=>!j.date||new Date(j.date)>=cut).slice(-40).map(j=>({date:j.date,client:j.client,title:j.title,loc:j.loc,fee:j.fee,cur:j.cur,stage:j.stage,kind:j.kind,hours:j.hours,inv:j.inv,due:j.due}));
-  const X=expenses.filter(x=>!x.date||new Date(x.date)>=cut).slice(-25).map(({receipt,id,...x})=>x);
-  const E=events.slice(0,12).map(e=>({title:e.summary,start:e.start?.dateTime||e.start?.date||e.start,location:e.location}));
-  return 'Context from my LAM Desk work app. I am Michael, Live Angle Media – a UK freelance camera operator and live-production business (racecourses, sports livestreams, events). I also do paid bar shifts at The Cricketers pub (£12.75/hr) – jobs with kind "shift", not camera work. Stage "Shot" means worked. Today is '+new Date().toDateString()+'.\nRecent jobs: '+JSON.stringify(J)+'\nRecent expenses: '+JSON.stringify(X)+'\nCalendar, next 30 days: '+JSON.stringify(E)+'\nWrite in British English, plain text, no markdown. If you write an email, put "Subject: ..." on the first line, then the body, ending "Thanks," (my Gmail signature is added).'}
-$('askBtn').onclick=()=>{const q=$('ask').value.trim();if(!q){$('askNote').textContent='Type a question or pick a task above first.';return}
-  let full=q+'\n\n---\n'+askContext();if(full.length>6000)full=full.slice(0,6000);
-  try{navigator.clipboard?.writeText(full)}catch(e){}
-  window.open('https://claude.ai/new?q='+encodeURIComponent(full),'_blank');
-  $('askNote').textContent='Opened in Claude (also copied, in case you need to paste it). When it answers, copy the reply and paste it below to save it as a Gmail draft.'};
+/* ---------- Write it: drafts made inside the app from your own data – no AI, no cost ---------- */
+const RATES={cam:300,droneHalf:250,droneFull:500,eventHalf:350,reels:150,mile:0.35};
+const SHOWREEL='https://youtu.be/hDjjU639LIU';
+const evStart=e=>pd((e.start?.dateTime||e.start?.date||e.start||'').slice(0,10));
+const firstName=s=>String(s||'').trim().split(/\s+/)[0]||'';
+const hiTo=n=>n?`Hi ${firstName(n)},`:'Hi,';
+const emailFor=c=>c?(store.get('lam-emails',{})[c.toLowerCase()]||''):'';
+const nextShoot=()=>{const t=today();return jobs.filter(j=>j.kind!=='shift'&&pd(j.date)&&pd(j.date)>=t&&j.stage!=='Enquiry').sort((a,b)=>pd(a.date)-pd(b.date))[0]};
+const lastShoot=()=>{const t=today();return jobs.filter(j=>j.kind!=='shift'&&pd(j.date)&&pd(j.date)<=t).sort((a,b)=>pd(b.date)-pd(a.date))[0]};
+function unpaidInvoices(){const by={};jobs.filter(j=>j.stage==='Invoiced'&&j.inv).forEach(j=>{(by[j.inv]=by[j.inv]||{no:j.inv,client:j.client,sum:0,due:j.due,jobs:[]});by[j.inv].sum+=(+j.fee||0);by[j.inv].jobs.push(j)});
+  const rec=store.get('lam-invoices',[]);return Object.values(by).map(v=>{const r=rec.find(x=>x.no===v.no);return{...v,total:r?.total??v.sum,date:r?.date||'',due:v.due}}).sort((a,b)=>String(a.due||'').localeCompare(String(b.due||'')))}
+const F=(id,label,attrs='')=>`<label>${label}<input id="${id}" ${attrs}></label>`;
+const WRITERS={
+ quote:{name:'Quote',form:()=>F('wWho','Their name','placeholder="Sam"')+F('wTo','Their email','type="email"')+F('wWhat','What it is','placeholder="Point-to-point meeting, live stream"')+F('wWhere','Where')+F('wWhen','Date(s)','placeholder="Sat 9 Jan"')+F('wDays','Days','type="number" min="0.5" step="0.5" value="1"')+F('wOps','Camera operators','type="number" min="0" value="1"')+`<label>Drone<select id="wDrone"><option value="">None</option><option value="half">Half day (£${RATES.droneHalf})</option><option value="full">Full day (£${RATES.droneFull}/day)</option></select></label>`+F('wKit','Kit hire (£ total, optional)','type="number" min="0" step="1"')+F('wMiles','Travel miles (round trip, optional)','type="number" min="0"'),
+  write:v=>{const days=+v.wDays||1,ops=+v.wOps||0,lines=[];
+   if(ops)lines.push([`Camera operator${ops>1?'s':''} – ${ops} × ${days} day${days>1?'s':''} @ ${gbp(RATES.cam)}/day`,ops*days*RATES.cam]);
+   if(v.wDrone==='half')lines.push([`Drone – half day`,RATES.droneHalf]);if(v.wDrone==='full')lines.push([`Drone – ${days} day${days>1?'s':''} @ ${gbp(RATES.droneFull)}/day`,days*RATES.droneFull]);
+   if(+v.wKit)lines.push(['Kit hire',+v.wKit]);if(+v.wMiles)lines.push([`Travel – ${+v.wMiles} miles @ £${RATES.mile.toFixed(2)}/mile`,+v.wMiles*RATES.mile]);
+   const tot=lines.reduce((s,l)=>s+l[1],0);
+   return{to:v.wTo,subj:`Quote – ${v.wWhat||'filming'}${v.wWhen?', '+v.wWhen:''}`,body:`${hiTo(v.wWho)}\n\nThanks for getting in touch. Here's my quote for ${v.wWhat||'the job'}${v.wWhere?' at '+v.wWhere:''}${v.wWhen?' on '+v.wWhen:''}:\n\n${lines.map(l=>`• ${l[0]}: ${gbp(l[1])}`).join('\n')||'• (add the line items)'}\n\nTotal: ${gbp(tot)}\n\nPayment within 14 days of the invoice. You can see my recent work here: ${SHOWREEL}\n\nIf you'd like to go ahead, just reply and I'll pencil the date in.\n\nThanks,`}}},
+ chase:{name:'Chase payment',form:()=>{const u=unpaidInvoices();return u.length?`<label>Invoice<select id="wInv">${u.map(x=>`<option value="${esc(x.no)}">${esc(x.no)} – ${esc(x.client)} – ${gbp(x.total)}${x.due?' – due '+esc(dMon(x.due)):''}</option>`).join('')}</select></label>`+F('wWho','Their name (optional)'):'<p class="note">No unpaid invoices in the app – nothing to chase.</p>'},
+  write:v=>{const x=unpaidInvoices().find(i=>i.no===v.wInv);if(!x)return null;const over=x.due&&pd(x.due)<today();const who=v.wWho||store.get('lam-contacts',{})[String(x.client).toLowerCase()]||'';
+   return{to:emailFor(x.client),subj:`Payment reminder – invoice ${x.no}`,body:`${hiTo(who)}\n\nI hope you're well. Just a quick reminder that invoice ${x.no}${x.date?', sent on '+dMon(x.date):''}, for ${gbp(x.total)}${x.due?(over?', was due on ':', is due on ')+dMon(x.due):''}.\n\n${over?"I haven't seen the payment come through yet – could you let me know when it's likely to be paid?":'Could you let me know if you need anything else from me to process it?'} The payment details are on the invoice, and I've attached it again in case it's handy.\n\nThanks,`}}},
+ enquiry:{name:'Reply to enquiry',form:()=>F('wWho','Their name')+F('wTo','Their email','type="email"')+F('wWhat','What they asked about','placeholder="filming a polo final"'),
+  write:v=>({to:v.wTo,subj:`Re: ${v.wWhat||'your enquiry'}`,body:`${hiTo(v.wWho)}\n\nThanks for your message${v.wWhat?' about '+v.wWhat:''} – it sounds great and I'd love to help.\n\nSo I can put an accurate quote together, could you let me know:\n• The date(s) and timings\n• The venue\n• How many cameras / operators you need, and whether you'd like drone footage\n• How you'd like it delivered (live stream, full edit, highlights, social clips) and by when\n• Your rough budget\n\nAs a guide, my rates are: live sport camera operator from ${gbp(RATES.cam)}/day; drone ${gbp(RATES.droneHalf)} half day / ${gbp(RATES.droneFull)} full day; event videography from ${gbp(RATES.eventHalf)} half day; social edits (3 reels) from ${gbp(RATES.reels)}. Kit hire is available too.\n\nYou can see my recent work here: ${SHOWREEL}\n\nThanks,`})},
+ kit:{name:'Kit list',form:()=>{const j=nextShoot();return`<p class="note">${j?`For your next shoot: <b>${esc(j.client)}</b> – ${esc(j.title||'')} on ${esc(dMon(j.date))}`:'No upcoming shoot found – this is the full standard list.'}</p>`},
+  write:()=>{const j=nextShoot();const drone=j&&/drone|aerial|dji/i.test((j.title||'')+' '+(j.loc||''));const far=j&&/houston|texas|abroad|flight|remote/i.test((j.title||'')+' '+(j.loc||''));
+   const g=[['Camera',['Camera bodies + cages','Lenses, caps, cloths','ND filters','SD / CFexpress cards – cleared and formatted','Monitor + cables']],['Audio',['Mics + windshields','Recorder / receivers','XLR cables','Headphones']],['Power',['Sony batteries – all charged','V-mount batteries – all charged','Chargers','Power bank / extension lead'].concat(far?['EcoFlow power station','Starlink Mini']:[])],['Rigging',['Tripod + plate','Gimbal','Clamps, gaffer, cable ties','Rain covers']],['Comms',['Phone charged','Talkback / radios if needed']],['Admin',['Call sheet and address','Parking / passes','Receipts envelope','Invoice details for the client']]];
+   if(drone)g.splice(1,0,['Drone',['DJI Mini 3 + controller','Drone batteries ×5 – charged','Props + spares','Operator ID label on the drone','Airspace checked (Drone Assist)','Weather / wind checked']]);
+   return{to:'',subj:`Kit list${j?' – '+j.client+' '+dMon(j.date):''}`,body:`KIT LIST${j?` – ${j.client}: ${j.title||''}, ${dMon(j.date)}${j.loc?', '+j.loc:''}`:''}\n\n`+g.map(([h,xs])=>h.toUpperCase()+'\n'+xs.map(x=>'☐ '+x).join('\n')).join('\n\n')}}},
+ caption:{name:'Social caption',form:()=>{const j=lastShoot()||nextShoot();return F('wWhat','What was it','value="'+esc(j?.title||'')+'"')+F('wWhere','Where','value="'+esc(j?.loc||'')+'"')},
+  write:v=>{const w=v.wWhat||'today\'s shoot',p=v.wWhere?` at ${v.wWhere}`:'';const tag='#LiveAngleMedia #cameraoperator #behindthescenes';
+   return{to:'',subj:'Social captions',body:`INSTAGRAM\nBehind the lens at ${w}${p} 🎥 Long day, great light, even better action. ${tag} #filmmaking #dronefootage\n\nLINKEDIN\nGreat to be on camera for ${w}${p}. Thanks to the whole team for a smooth day – if you need live sport or event coverage, drone or multi-camera, get in touch. ${tag}\n\nX\nOn the camera for ${w}${p} today 🎬 ${tag}`}}},
+ week:{name:'Week plan',form:()=>'<p class="note">Your next 7 days from the calendar, jobs and shifts.</p>',
+  write:()=>{const t=today(),out=[];for(let i=0;i<7;i++){const d=addDays(t,i),k=iso(d);const items=[];
+     events.filter(e=>{const s=evStart(e);return s&&iso(s)===k}).forEach(e=>items.push((e.start?.dateTime?e.start.dateTime.slice(11,16)+' ':'')+(e.summary||'Event')+(e.location?' – '+e.location:'')));
+     jobs.filter(j=>{const s0=pd(j.date),e0=jobEnd(j);return s0&&(iso(s0)===k||(s0<=d&&e0&&e0>d))}).filter(j=>!events.some(e=>e.id&&e.id===j.calId)).forEach(j=>items.push((j.start?j.start+' ':'')+(j.kind==='shift'?'Bar shift – ':'')+j.client+(j.title?': '+j.title:'')));
+     if(isInvoiceDay(d))items.push('Invoice day – send this month\'s invoices');
+     out.push(d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).toUpperCase()+'\n'+(items.length?[...new Set(items)].map(x=>'• '+x).join('\n'):'• Free'))}
+   const u=unpaidInvoices(),late=u.filter(x=>x.due&&pd(x.due)<t),ready=jobs.filter(j=>j.stage==='Shot');
+   const todo=[];if(late.length)todo.push(`${late.length} overdue invoice${late.length>1?'s':''} to chase (${late.map(x=>x.no).join(', ')})`);if(ready.length)todo.push(`${ready.length} worked job${ready.length>1?'s':''} not invoiced yet`);
+   return{to:'',subj:'Week plan',body:out.join('\n\n')+(todo.length?'\n\nTO DO\n'+todo.map(x=>'• '+x).join('\n'):'')}}}
+};
+let wType='quote';
+function renderWriter(){$('chips').innerHTML=Object.entries(WRITERS).map(([k,w])=>`<button type="button" data-w="${k}" class="${k===wType?'on':''}">${esc(w.name)}</button>`).join('');$('wForm').innerHTML=WRITERS[wType].form()}
+$('chips').onclick=e=>{const k=e.target.dataset.w;if(k){wType=k;renderWriter()}};
+$('askBtn').onclick=()=>{const v={};$('wForm').querySelectorAll('input,select').forEach(i=>v[i.id]=i.value.trim());const r=WRITERS[wType].write(v);
+  if(!r){$('out').value='';$('subj').value='';$('askNote').textContent='Nothing to write – check the details above.';return}
+  $('out').value=r.body;$('subj').value=r.subj||'';if(r.to)$('to').value=r.to;$('askNote').textContent='Written. Change anything you like, then copy it or save it as a Gmail draft.'};
+renderWriter();
 store.del('lam-akey'); // old API key: no longer used, removed so nothing can be charged
-$('out').addEventListener('input',()=>{const m=$('out').value.match(/^Subject:\s*(.+)$/m);if(m&&!$('subj').value)$('subj').value=m[1].trim()});
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copyBtn').textContent='Copied'}catch(e){$('copyBtn').textContent='Select and copy'}setTimeout(()=>$('copyBtn').textContent='Copy',1500)};
 $('draftBtn').onclick=async()=>{const to=$('to').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$('draftNote').textContent='Add a recipient email first.';return}
   if(!hasScope(S_MAIL_C)){$('draftNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google first (Settings).';return}
