@@ -64,9 +64,17 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 .toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--band);color:#fff;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;justify-content:space-between;z-index:9;max-width:520px;margin:0 auto}
 .toast button{min-height:38px;background:transparent;color:#fff;border-color:#555}
 .chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:46px}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
-.sum .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
+[hidden]{display:none!important}
+.sum .wide,.form .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
 .rcpt{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
-#iPrev{font-size:14px;white-space:pre-wrap}
+.ipv{background:#fff;color:#2b2b2b;border-radius:10px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;font-size:12px}
+.ipv-h{background:#0e0f12;border-bottom:3px solid #e5322d;display:flex;justify-content:space-between;align-items:center;padding:8px 12px}.ipv-h img{height:40px;width:auto}
+.ipv-h div{text-align:right;color:#b8bcc6}.ipv-h b{display:block;color:#fff;font-size:18px;letter-spacing:.5px}
+.ipv-m{display:flex;justify-content:space-between;gap:10px;padding:10px 12px}.ipv-m small{display:block;color:#6b7280;font-weight:700;font-size:9px}.ipv-m b{display:block}.ipv-m span{color:#6b7280}
+.ipv-p{background:#f3f5f8;border-radius:6px;padding:6px 8px;display:grid;grid-template-columns:auto auto;gap:1px 8px;font-size:11px;align-self:start}.ipv-p b{text-align:right}
+.ipv table{width:calc(100% - 24px);margin:0 12px;border-collapse:collapse}.ipv th{background:#0e0f12;color:#fff;font-size:9px;text-align:right;padding:5px 6px}.ipv th:first-child{text-align:left}
+.ipv td{padding:5px 6px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap}.ipv td:first-child{text-align:left;white-space:normal}.ipv tr:nth-child(odd) td{background:#f7f8fa}
+.ipv-t{margin:10px 12px 12px auto;width:max-content;background:#0e0f12;color:#fff;border-radius:5px;padding:7px 10px}.ipv-t b{margin-left:14px}
 </style></head><body>
 <header class="top"><div class="brand"><span class="tally"></span>Live Angle Media</div><small id="dateLine"></small></header>
 <main>
@@ -83,11 +91,14 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <p class="note" style="margin:0 0 10px">Gathers worked jobs and expenses not yet invoiced for one client.</p>
     <div style="display:grid;gap:10px">
       <label>Client<select id="iClient"></select></label>
-      <div id="iPrev" class="out" style="min-height:0"></div>
-      <div class="form"><label>Send to<input id="iTo" type="email" autocomplete="email" placeholder="client@example.com"></label><label>Invoice number<input id="iNo"></label>
-        <label>Pay within (days)<input id="iDays" type="number" inputmode="numeric" min="0" value="14"></label><label>Invoice date<input id="iDate" type="date"></label></div>
+      <div id="iPrev"></div>
+      <div class="form"><label>Send to<input id="iTo" type="email" autocomplete="email" placeholder="client@example.com"></label><label>Contact first name<input id="iWho" placeholder="e.g. Lisa"></label>
+        <label class="wide">CC (optional)<input id="iCc" placeholder="other@example.com, …"></label>
+        <label>Invoice number<input id="iNo" data-auto="1"></label><label>Invoice date<input id="iDate" type="date"></label>
+        <label>Pay within (days)<input id="iDays" type="number" inputmode="numeric" min="0" value="14"></label>
+        <label id="iFxRow" hidden>Rate to £ (e.g. 0.7683)<input id="iFx" type="number" inputmode="decimal" step="0.0001" min="0"><small><a href="https://wise.com/gb/currency-converter/usd-to-gbp-rate" target="_blank" rel="noopener">Today’s rate on Wise</a></small></label></div>
       <button class="go" id="iDraft" type="button">Save to Gmail drafts &amp; mark invoiced</button>
-      <div class="row"><button id="iCopy" type="button">Copy invoice</button><button id="iMark" type="button">Mark invoiced only</button></div>
+      <div class="row"><button id="iPdf" type="button">Save / share PDF</button><button id="iMark" type="button">Mark invoiced only</button></div>
       <p class="note" id="iNote" style="margin:0"></p></div></div>
   <div class="card" id="jobCard"><div class="hd" style="margin-bottom:6px"><h2 style="font-size:22px" id="formTitle">Add a job</h2><button type="button" id="cancelEdit" hidden style="min-height:38px">Cancel</button></div>
     <button type="button" id="quickShift" style="margin-bottom:10px;width:100%">Quick add: Cricketers shift</button>
@@ -156,13 +167,15 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
       <p class="note">The key stays on this phone only and is sent only to Anthropic.</p></details>
   </div>
   <div class="card" style="display:grid;gap:12px"><h2>Invoices &amp; tax</h2>
-    <label>Payment details for invoices<textarea id="sFooter" rows="3" placeholder="Bank name, sort code, account number"></textarea></label>
+    <p class="note" style="margin:0">Payment details printed on your invoice PDFs. They stay on this phone and never go in the email text.</p>
+    <div class="form"><label>Beneficiary<input id="sBen" autocomplete="off"></label><label>Sort code<input id="sSort" inputmode="numeric" placeholder="00-00-00" autocomplete="off"></label>
+      <label>Account number<input id="sAcc" inputmode="numeric" autocomplete="off"></label><label class="wide">Bank<input id="sBank" autocomplete="off"></label></div>
     <div class="form"><label>Put aside for tax (%)<input id="sTax" type="number" inputmode="decimal" min="0" max="60" step="1"></label>
       <label class="chk" style="align-self:end"><input id="sPaye" type="checkbox"> Bar pay is taxed through payroll</label></div>
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 6 · edit jobs, Drive backup, invoices, calendar, week view, expenses · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 7 · branded PDF invoices · 8 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -312,50 +325,158 @@ $('expForm').addEventListener('submit',async e=>{e.preventDefault();let receipt=
   e.target.reset();$('eDate').value=iso(new Date());saveAll();toast('Expense added',false)});
 $('exps').addEventListener('click',e=>{const id=e.target.dataset.xdel;if(!id)return;undoState=snap();expenses=expenses.filter(x=>x.id!==id);saveAll();toast('Expense removed',true)});
 
-/* ---------- Invoices ---------- */
+/* ---------- Invoices (same branded A4 design as the month-end invoices Claude makes) ---------- */
 const invJobs=c=>jobs.filter(j=>j.stage==='Shot'&&sameClient(j.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
 const invExps=c=>expenses.filter(x=>!x.inv&&sameClient(x.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
-function nextInvNo(){const n=store.get('lam-invno',0)+1;return `LAM-${new Date().getFullYear()}-${String(n).padStart(3,'0')}`}
+const CONTACTS={'the cricketers':'Lisa'};
+const PAY_DEF={ben:'Michael Bangs',sort:'',acc:'',bank:'Revolut Ltd, 30 South Colonnade, London E14 5HX, United Kingdom'};
+const payDetails=()=>({...PAY_DEF,...store.get('lam-pay',{})});
+const gbp=v=>'£'+(Math.round((+v||0)*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qtyTxt=q=>{q=+q;return q===Math.trunc(q)?q.toLocaleString('en-GB'):q.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1})};
+const dMon=s=>{const d=pd(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''};
+const dLong=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const ymd=d=>iso(d).replace(/-/g,'');
+const r2=v=>Math.round((+v||0)*100)/100;
+let gmailInvMax=0,gmailInvChecked=false;
+function invCount(){return Math.max(store.get('lam-invno',0),gmailInvMax)+1}
+function autoInvNo(){const d=pd($('iDate').value)||today();return `LAM-${String(invCount()).padStart(3,'0')}-${ymd(d)}`}
+async function checkGmailInvoices(){if(gmailInvChecked||!hasScope(S_MAIL_R))return;gmailInvChecked=true;
+  try{const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?'+new URLSearchParams({q:'subject:(invoice LAM) in:anywhere',maxResults:'40'}));
+    const subs=await Promise.all((r.messages||[]).map(m=>gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=metadata&metadataHeaders=Subject`).then(x=>(x.payload?.headers||[]).map(h=>h.value).join(' ')).catch(()=>'')));
+    subs.forEach(s=>{const m=/LAM-(\d{3,})-\d{8}/.exec(s);if(m)gmailInvMax=Math.max(gmailInvMax,+m[1])});
+    if($('iNo').dataset.auto!=='0')$('iNo').value=autoInvNo()}catch(e){gmailInvChecked=false}}
+function fxNeeded(c){return invJobs(c).some(j=>(j.cur||'GBP')!=='GBP')}
+function invoiceLines(c){const{js,xs}=invoiceData(c);const rate=+$('iFx').value||0;const dd=pd($('iDate').value)||today();const L=[];
+  js.forEach(j=>{const cur=j.cur||'GBP',fee=+j.fee||0;
+    if(cur!=='GBP'){const v=rate?r2(fee*rate):0;L.push({desc:`${j.title} – flat fee (${money(fee,cur)} @ ${rate?rate.toFixed(4):'?'}, ${dLong(dd)})`,qty:1,rate:v,amount:v,fx:true});return}
+    const h=isShift(j)?jobHours(j):0;let extra='';if(h){extra=Math.abs(h*CR_RATE-fee)<0.02&&sameClient(j.client,'The Cricketers')?` (${Math.round(h*100)/100} hrs @ £${CR_RATE.toFixed(2)})`:` (${Math.round(h*100)/100} hrs)`}
+    L.push({desc:`${dMon(j.date)} – ${j.title}${extra}`,qty:1,rate:fee,amount:r2(fee)})});
+  const seen={};xs.forEach(x=>{const k=(x.desc||'').toLowerCase();seen[k]=(seen[k]||0)+1});
+  xs.forEach(x=>{const base=(x.desc||'Expense')+(x.miles?` (${x.miles} miles @ £${MILE.toFixed(2)})`:'');L.push({desc:seen[(x.desc||'').toLowerCase()]>1?`${base} – ${dMon(x.date)}`:base,qty:1,rate:+x.amount||0,amount:r2(x.amount)})});
+  return L}
+function invoicePeriod(c){const{js,xs}=invoiceData(c);const ds=[...js.map(j=>j.date),...xs.map(x=>x.date)].filter(Boolean).sort();if(!ds.length)return'';
+  const f=pd(ds[0]),l=pd(ds[ds.length-1]);const m=d=>d.toLocaleDateString('en-GB',{month:'long'});
+  if(f.getFullYear()===l.getFullYear()&&f.getMonth()===l.getMonth())return `${m(f)} ${f.getFullYear()}`;
+  return f.getFullYear()===l.getFullYear()?`${m(f)} – ${m(l)} ${l.getFullYear()}`:`${m(f)} ${f.getFullYear()} – ${m(l)} ${l.getFullYear()}`}
+function invoiceDoc(c){const dd=pd($('iDate').value)||today();const days=+$('iDays').value||14;const lines=invoiceLines(c);
+  return{number:$('iNo').value.trim(),date:dLong(dd),due:dLong(addDays(dd,days)),days,period:invoicePeriod(c),bill_name:c,bill_email:$('iTo').value.trim(),lines,total:r2(lines.reduce((s,l)=>s+l.amount,0))}}
+function invoiceData(c){const js=invJobs(c),xs=invExps(c),tot={};js.forEach(j=>add(tot,j.cur||'GBP',+j.fee||0));xs.forEach(x=>add(tot,'GBP',+x.amount||0));return{js,xs,tot}}
 function renderInvoice(){const cs=clientNames().filter(c=>!/^business$/i.test(c)&&(invJobs(c).length||invExps(c).length));const cur=$('iClient').value;
   $('iClient').innerHTML=cs.length?cs.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join(''):'<option value="">Nothing to invoice yet</option>';
-  const c=$('iClient').value;if(!$('iNo').value)$('iNo').value=nextInvNo();if(!$('iDate').value)$('iDate').value=iso(new Date());
-  const em=store.get('lam-emails',{});if(c&&document.activeElement!==$('iTo'))$('iTo').value=em[c.toLowerCase()]||'';
-  ['iDraft','iCopy','iMark'].forEach(b=>$(b).disabled=!c);$('iPrev').textContent=c?invoiceText(c):'Mark jobs as Worked/Shot or add expenses, and they will appear here.'}
-function invoiceData(c){const js=invJobs(c),xs=invExps(c),tot={};js.forEach(j=>add(tot,j.cur||'GBP',+j.fee||0));xs.forEach(x=>add(tot,'GBP',+x.amount||0));return{js,xs,tot}}
-function invoiceText(c){const{js,xs,tot}=invoiceData(c);const dd=pd($('iDate').value)||today();const due=addDays(dd,+$('iDays').value||0);
-  const L=[`Invoice ${$('iNo').value}`,`Date: ${fmtD(dd)} ${dd.getFullYear()}`,`To: ${c}`,`From: Michael Bangs, Live Angle Media`,''];
-  js.forEach(j=>L.push(`${fmtD(pd(j.date))}  ${j.title}${isShift(j)&&jobHours(j)?` (${Math.round(jobHours(j)*100)/100} hrs)`:''}  ${money(j.fee,j.cur)}`));
-  if(xs.length){L.push('','Expenses');xs.forEach(x=>L.push(`${fmtD(pd(x.date))}  ${x.desc}${x.miles?` (${x.miles} miles @ £${MILE.toFixed(2)})`:''}  ${money(x.amount)}`))}
-  L.push('',`Total due: ${fmtAll(tot)}`,`Please pay by ${fmtD(due)} ${due.getFullYear()}.`);const ft=store.get('lam-footer','');if(ft)L.push('',ft);L.push('','Thank you,','Michael Bangs','Live Angle Media');return L.join('\n')}
-function invoiceHtml(c){const{js,xs,tot}=invoiceData(c);const dd=pd($('iDate').value)||today();const due=addDays(dd,+$('iDays').value||0);const td='style="padding:6px 10px;border-bottom:1px solid #ddd"',tr='style="padding:6px 10px;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap"';
-  const row=(d,t,a)=>`<tr><td ${td}>${esc(d)}</td><td ${td}>${esc(t)}</td><td ${tr}>${esc(a)}</td></tr>`;
-  let h=`<div style="font-family:Arial,sans-serif;font-size:14px;color:#14171c"><h2 style="margin:0 0 4px">Invoice ${esc($('iNo').value)}</h2><p style="margin:0 0 14px;color:#555">Date: ${esc(fmtD(dd)+' '+dd.getFullYear())} · To: ${esc(c)}<br>From: Michael Bangs, Live Angle Media</p><table style="border-collapse:collapse;width:100%;max-width:640px"><tr><th align="left" ${td}>Date</th><th align="left" ${td}>Description</th><th ${tr}>Amount</th></tr>`;
-  js.forEach(j=>h+=row(fmtD(pd(j.date)),j.title+(isShift(j)&&jobHours(j)?` (${Math.round(jobHours(j)*100)/100} hrs)`:''),money(j.fee,j.cur)));
-  xs.forEach(x=>h+=row(fmtD(pd(x.date)),'Expense: '+x.desc+(x.miles?` (${x.miles} miles @ £${MILE.toFixed(2)})`:''),money(x.amount)));
-  h+=`<tr><td ${td}></td><td ${td}><b>Total due</b></td><td ${tr}><b>${esc(fmtAll(tot))}</b></td></tr></table><p>Please pay by ${esc(fmtD(due)+' '+due.getFullYear())}.</p>`;
-  const ft=store.get('lam-footer','');if(ft)h+=`<p style="white-space:pre-line">${esc(ft)}</p>`;return h+'<p>Thank you,<br>Michael Bangs<br>Live Angle Media</p></div>'}
-function markInvoiced(c){const no=$('iNo').value.trim(),due=iso(addDays(pd($('iDate').value)||today(),+$('iDays').value||0));const{js,xs}=invoiceData(c);
+  const c=$('iClient').value;if(!$('iDate').value)$('iDate').value=iso(new Date());if(!$('iNo').value||$('iNo').dataset.auto!=='0')$('iNo').value=autoInvNo();
+  if(c&&$('iClient').dataset.last!==c){$('iClient').dataset.last=c;const em=store.get('lam-emails',{}),cc=store.get('lam-cc',{}),who=store.get('lam-contacts',{});const k=c.toLowerCase();
+    $('iTo').value=em[k]||'';$('iCc').value=cc[k]||'';$('iWho').value=who[k]??CONTACTS[k]??''}
+  $('iFxRow').hidden=!(c&&fxNeeded(c));
+  ['iDraft','iPdf','iMark'].forEach(b=>$(b).disabled=!c);renderInvPreview();checkGmailInvoices()}
+function renderInvPreview(){const c=$('iClient').value;if(!c){$('iPrev').innerHTML='<p class="note" style="margin:0">Mark jobs as Worked/Shot or add expenses, and they will appear here.</p>';return}
+  const d=invoiceDoc(c);
+  $('iPrev').innerHTML=`<div class="ipv"><div class="ipv-h"><img src="lam-logo.png" alt="Live Angle Media"><div><b>INVOICE</b><span>${esc(d.number)}</span></div></div>
+    <div class="ipv-m"><div><small>BILL TO</small><b>${esc(d.bill_name)}</b><span>${esc(d.bill_email)}</span></div><div class="ipv-p"><span>Date</span><b>${esc(d.date)}</b><span>Due</span><b>${esc(d.due)}</b><span>Period</span><b>${esc(d.period)}</b></div></div>
+    <table><tr><th>Description</th><th>Qty</th><th>Amount</th></tr>${d.lines.map(l=>`<tr><td>${esc(l.desc)}</td><td>${esc(qtyTxt(l.qty))}</td><td>${l.fx&&!l.amount?'?':esc(gbp(l.amount))}</td></tr>`).join('')}</table>
+    <div class="ipv-t">Total due (GBP) <b>${esc(gbp(d.total))}</b></div></div>`}
+
+/* The PDF: a line-for-line copy of the approved A4 layout (sizes in points, measured from the top). */
+let jsPdfLoad=null,logoData=null;
+function loadJsPdf(){return jsPdfLoad||(jsPdfLoad=new Promise((res,rej)=>{if(window.jspdf)return res();const s=document.createElement('script');s.src='jspdf.umd.min.js';s.onload=res;s.onerror=()=>{jsPdfLoad=null;rej(new Error('pdf'))};document.head.append(s)}))}
+async function loadLogo(){if(logoData)return logoData;try{const b=await (await fetch('lam-logo.png')).blob();logoData=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){logoData=''}return logoData}
+async function buildInvoicePdf(d){await loadJsPdf();const logo=await loadLogo();const P=payDetails();
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=48;
+  const DARK='#0E0F12',RED='#E5322D',TEXT='#2B2B2B',GREY='#6B7280',LINE='#E5E7EB',ZEBRA='#F7F8FA',PANEL='#F3F5F8',SUB='#B8BCC6';
+  const font=(st,sz,col)=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(col)};
+  const txt=(s,x,y,al)=>doc.text(String(s),x,y,al?{align:al}:undefined);
+  const fill=col=>doc.setFillColor(col);
+  const fit=(s,maxw)=>{if(doc.getTextWidth(s)<=maxw)return s;while(s&&doc.getTextWidth(s+'…')>maxw)s=s.slice(0,-1);return s+'…'};
+  doc.setProperties({title:`Invoice ${d.number} – Live Angle Media`});
+  const X={desc:M+12,qty:W-M-210,rate:W-M-95,amt:W-M-12};
+  const header=()=>{fill(DARK);doc.rect(0,0,W,110,'F');fill(RED);doc.rect(0,110,W,4,'F');
+    const lw=240,lh=lw*200/750;if(logo){try{doc.addImage(logo,'PNG',M-8,14,lw,lh)}catch(e){font('bold',22,'#FFFFFF');txt('LIVE ANGLE MEDIA',M,56)}}else{font('bold',22,'#FFFFFF');txt('LIVE ANGLE MEDIA',M,56)}
+    font('normal',8.5,SUB);txt('Camera operation  ·  Drone  ·  Live sport & events   |   Michael Bangs  ·  michael@liveanglemedia.com',M,96);
+    font('bold',26,'#FFFFFF');txt('INVOICE',W-M,56,'right');font('normal',10,SUB);txt(d.number,W-M,76,'right')};
+  const footer=()=>{doc.setDrawColor(LINE);doc.setLineWidth(0.6);doc.line(M,H-60,W-M,H-60);
+    font('bold',9.5,DARK);txt('Thank you for your business.',W/2,H-44,'center');
+    font('normal',8,GREY);txt('Live Angle Media  ·  Michael Bangs  ·  michael@liveanglemedia.com',W/2,H-30,'center')};
+  const tableHead=t=>{fill(DARK);doc.roundedRect(M,t,W-2*M,24,4,4,'F');font('bold',9,'#FFFFFF');txt('DESCRIPTION',X.desc,t+15.5);
+    txt('QTY',X.qty,t+15.5,'right');txt('RATE',X.rate,t+15.5,'right');txt('AMOUNT',X.amt,t+15.5,'right');return t+24};
+  header();const top=150;
+  font('bold',8,GREY);txt('BILL TO',M,top);font('bold',11,TEXT);txt(d.bill_name,M,top+17);font('normal',9.5,GREY);txt(d.bill_email||'',M,top+32);
+  const px=W-M-220,pw=220,ph=78;fill(PANEL);doc.roundedRect(px,top-12,pw,ph,6,6,'F');
+  [['Invoice number',d.number],['Invoice date',d.date],['Due date',d.due],['Period',d.period]].forEach(([k,v],i)=>{font('normal',9,GREY);txt(k,px+12,top+4+i*16);font('bold',9,TEXT);txt(v,px+pw-12,top+4+i*16,'right')});
+  const ROW=24,BOTTOM=H-80;let t=tableHead(262),sub=0;
+  d.lines.forEach((ln,i)=>{if(t+ROW>BOTTOM){footer();doc.addPage();header();t=tableHead(140)}
+    const amt=r2(ln.amount);sub+=amt;if(i%2){fill(ZEBRA);doc.rect(M,t,W-2*M,ROW,'F')}
+    doc.setDrawColor(LINE);doc.setLineWidth(0.6);doc.line(M,t+ROW,W-M,t+ROW);
+    font('normal',9.5,TEXT);txt(fit(ln.desc,X.qty-40-X.desc),X.desc,t+15.5);txt(qtyTxt(ln.qty),X.qty,t+15.5,'right');txt(gbp(ln.rate),X.rate,t+15.5,'right');
+    font('bold',9.5,TEXT);txt(gbp(amt),X.amt,t+15.5,'right');t+=ROW});
+  sub=r2(sub);
+  if(t+22+48+30+104+20>BOTTOM){footer();doc.addPage();header();t=130}
+  const end=t+22,lx=W-M-220;
+  [['Subtotal',gbp(sub)],['Tax (0%)',gbp(0)]].forEach(([k,v],i)=>{font('normal',9.5,GREY);txt(k,lx+12,end+i*18);font('normal',9.5,TEXT);txt(v,W-M-12,end+i*18,'right')});
+  const bt=end+30;fill(DARK);doc.roundedRect(lx,bt,220,30,5,5,'F');font('bold',11,'#FFFFFF');txt('Total due (GBP)',lx+12,bt+19.5);txt(gbp(sub),W-M-12,bt+19.5,'right');
+  const pt=bt+62;fill(PANEL);doc.roundedRect(M,pt,W-2*M,104,6,6,'F');fill(RED);doc.rect(M,pt,4,104,'F');
+  font('bold',10,DARK);txt('Payment details',M+18,pt+20);
+  [['Beneficiary',P.ben],['Sort code',P.sort],['Account number',P.acc],['Bank',P.bank]].forEach(([k,v],i)=>{font('normal',9,GREY);txt(k,M+18,pt+38+i*15);font('bold',9,TEXT);txt(v||'',M+120,pt+38+i*15)});
+  font('italic',8.5,GREY);txt(`Please use ${d.number} as the payment reference. Payment due within ${d.days} days.`,M+18,pt+98);
+  footer();return doc.output('blob')}
+window.lamInvoice={buildInvoicePdf,invoiceDoc:c=>invoiceDoc(c)};
+const pdfName=(d,c)=>`${d.number} ${c.replace(/^the\s+/i,'')}.pdf`;
+const blobB64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(b)});
+function invProblem(c,needEmail){const d=invoiceDoc(c),P=payDetails();
+  if(!/^LAM-\d{3,}-\d{8}$/.test(d.number))return'The invoice number should look like LAM-001-20261230.';
+  if(fxNeeded(c)&&!(+$('iFx').value>0))return'Enter the exchange rate to GBP for the job in another currency.';
+  if(!P.sort||!P.acc)return'Add your sort code and account number in Settings → Invoices & tax first.';
+  if(needEmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.bill_email))return'Add the client’s email address first.';
+  return''}
+function rememberClient(c){const k=c.toLowerCase();for(const[key,id]of[['lam-emails','iTo'],['lam-cc','iCc'],['lam-contacts','iWho']]){const m=store.get(key,{});m[k]=$(id).value.trim();store.set(key,m)}}
+function markInvoiced(c){const no=$('iNo').value.trim(),due=iso(addDays(pd($('iDate').value)||today(),+$('iDays').value||14));const{js,xs}=invoiceData(c);
   undoState=snap();js.forEach(j=>{j.stage='Invoiced';j.inv=no;j.due=due});xs.forEach(x=>x.inv=no);
-  const m=/-(\d+)$/.exec(no);if(m)store.set('lam-invno',Math.max(store.get('lam-invno',0),+m[1]));$('iNo').value='';saveAll();return js.length+xs.length}
-$('iClient').onchange=renderInvoice;['iDays','iDate','iNo'].forEach(i=>$(i).addEventListener('input',()=>{const c=$('iClient').value;if(c)$('iPrev').textContent=invoiceText(c)}));
-$('iTo').addEventListener('change',()=>{const c=$('iClient').value;if(!c)return;const em=store.get('lam-emails',{});em[c.toLowerCase()]=$('iTo').value.trim();store.set('lam-emails',em)});
-$('iCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('iPrev').textContent);$('iNote').textContent='Invoice copied.'}catch(e){$('iNote').textContent='Copy was blocked. Select the text above and copy it.'}};
+  const m=/^LAM-(\d+)-/.exec(no);if(m)store.set('lam-invno',Math.max(store.get('lam-invno',0),+m[1]));$('iNo').value='';$('iNo').dataset.auto='1';$('iClient').dataset.last='';$('iFx').value='';saveAll();return js.length+xs.length}
+$('iClient').onchange=renderInvoice;
+$('iNo').addEventListener('input',()=>{$('iNo').dataset.auto='0';renderInvPreview()});
+$('iDate').addEventListener('input',()=>{if($('iNo').dataset.auto!=='0')$('iNo').value=autoInvNo();renderInvPreview()});
+['iDays','iTo','iFx'].forEach(i=>$(i).addEventListener('input',renderInvPreview));
+['iTo','iCc','iWho'].forEach(i=>$(i).addEventListener('change',()=>{const c=$('iClient').value;if(c)rememberClient(c)}));
 $('iMark').onclick=()=>{const c=$('iClient').value;if(!c)return;const n=markInvoiced(c);$('iNote').textContent=`Marked ${n} item${n==1?'':'s'} as invoiced.`;toast('Marked as invoiced',true)};
+$('iPdf').onclick=async()=>{const c=$('iClient').value;if(!c)return;const p=invProblem(c,false);if(p){$('iNote').textContent=p;return}
+  $('iPdf').disabled=true;$('iNote').textContent='Making the PDF…';
+  try{const d=invoiceDoc(c);const blob=await buildInvoicePdf(d);const name=pdfName(d,c);const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){}}
+    else{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    $('iNote').textContent=`${name} is ready. Nothing has been marked invoiced – use “Mark invoiced only” once you’ve sent it.`}
+  catch(e){$('iNote').textContent='Could not make the PDF. Check your connection once so the app can load its PDF tool, then try again.'}
+  $('iPdf').disabled=false};
 const b64=s=>{const bytes=new TextEncoder().encode(s);let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(bin)};
 const b64u=s=>b64(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const wrap76=s=>s.replace(/(.{76})/g,'$1\r\n');
-$('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;const to=$('iTo').value.trim();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$('iNote').textContent='Add the client’s email address first.';$('iTo').focus();return}
-  if(!hasScope(S_MAIL_C)){$('iNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google in Settings first, or use Copy invoice.';return}
-  const em=store.get('lam-emails',{});em[c.toLowerCase()]=to;store.set('lam-emails',em);
-  const subj=`Invoice ${$('iNo').value} – Live Angle Media`,B='lamdesk'+Date.now();const{xs}=invoiceData(c);
-  let mime=`To: ${to}\r\nSubject: =?UTF-8?B?${b64(subj)}?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${B}"\r\n\r\n--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(invoiceHtml(c)))}\r\n`;
-  xs.filter(x=>x.receipt&&x.receipt.startsWith('data:image/jpeg;base64,')).forEach((x,i)=>{mime+=`--${B}\r\nContent-Type: image/jpeg; name="receipt-${x.date}-${i+1}.jpg"\r\nContent-Disposition: attachment; filename="receipt-${x.date}-${i+1}.jpg"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(x.receipt.split(',')[1])}\r\n`});
-  mime+=`--${B}--`;
-  $('iDraft').disabled=true;$('iNote').textContent='Saving draft…';
-  try{await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
-    const n=markInvoiced(c);$('iNote').innerHTML=`Draft saved in Gmail and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>`}
-  catch(e){$('iNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}
+const hdr=s=>/^[\x20-\x7e]*$/.test(s)?s:`=?UTF-8?B?${b64(s)}?=`;
+async function gmailSignature(){try{const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs');const s=(r.sendAs||[]).find(x=>x.isDefault)||(r.sendAs||[])[0];return s?.signature||''}catch(e){return''}}
+function bankNoteNeeded(c){return !jobs.some(j=>sameClient(j.client,c)&&j.stage==='Paid'&&/^LAM-/.test(j.inv||''))}
+async function saveInvoiceToDrive(name,blob){if(!hasScope(S_DRIVE))return null;
+  let fid=store.get('lam-invfolder','');
+  if(fid){try{const f=await gapi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fid)}?fields=id,trashed`);if(f.trashed)fid=''}catch(e){fid=''}}
+  if(!fid){const f=await gapi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Live Angle Media – Invoices (from LAM Desk)',mimeType:'application/vnd.google-apps.folder'})});fid=f.id;store.set('lam-invfolder',fid)}
+  const B='lamdeskpdf'+Date.now();const meta=JSON.stringify({name,mimeType:'application/pdf',parents:[fid]});
+  const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${B}\r\nContent-Type: application/pdf\r\n\r\n`,blob,`\r\n--${B}--`]);
+  const r=await gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{'content-type':`multipart/related; boundary=${B}`},body});return r.webViewLink||null}
+$('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;const p=invProblem(c,true);if(p){$('iNote').textContent=p;return}
+  if(!hasScope(S_MAIL_C)){$('iNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google in Settings first, or use Save PDF.';return}
+  rememberClient(c);const d=invoiceDoc(c);const{xs}=invoiceData(c);const who=$('iWho').value.trim().split(/\s+/)[0];const cc=$('iCc').value.split(/[,;\s]+/).filter(x=>/@/.test(x));
+  $('iDraft').disabled=true;$('iNote').textContent='Making the PDF…';
+  try{const blob=await buildInvoicePdf(d);const name=pdfName(d,c);const sig=await gmailSignature();
+    const paras=[`${who?'Hi '+who:'Hello'},`,`Please find attached invoice ${d.number} for ${d.period}, totalling ${gbp(d.total)}. The payment details are on the attached invoice.`];
+    if(d.lines.some(l=>l.fx))paras.push(`The agreed ${invJobs(c).filter(j=>(j.cur||'GBP')!=='GBP').map(j=>money(j.fee,j.cur)).join(' and ')} has been converted to GBP at the rate on the invoice date.`);
+    if(bankNoteNeeded(c))paras.push('Please note my bank details have changed since my last payment – the new details are on the attached invoice, so please update your records before paying.');
+    paras.push('Thanks,');
+    const plain=paras.join('\n\n')+(sig?'\n\n'+sig.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&'):'');
+    const html=`<div dir="ltr">${paras.map(x=>`<p>${esc(x)}</p>`).join('')}${sig?`<br><div class="gmail_signature">${sig}</div>`:''}</div>`;
+    const B='lamdesk'+Date.now(),A='lamalt'+Date.now();
+    let mime=`To: ${d.bill_email}\r\n${cc.length?`Cc: ${cc.join(', ')}\r\n`:''}Subject: ${hdr(`Invoice ${d.number} – Michael Bangs`)}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${B}"\r\n\r\n--${B}\r\nContent-Type: multipart/alternative; boundary="${A}"\r\n\r\n--${A}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(plain))}\r\n--${A}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(html))}\r\n--${A}--\r\n`;
+    mime+=`--${B}\r\nContent-Type: application/pdf; name="${name}"\r\nContent-Disposition: attachment; filename="${name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(await blobB64(blob))}\r\n`;
+    xs.filter(x=>x.receipt&&x.receipt.startsWith('data:image/jpeg;base64,')).forEach((x,i)=>{mime+=`--${B}\r\nContent-Type: image/jpeg; name="receipt-${x.date}-${i+1}.jpg"\r\nContent-Disposition: attachment; filename="receipt-${x.date}-${i+1}.jpg"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(x.receipt.split(',')[1])}\r\n`});
+    mime+=`--${B}--`;$('iNote').textContent='Saving the draft…';
+    await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
+    let drive='';try{const link=await saveInvoiceToDrive(name,blob);if(link)drive=` A copy is in your Drive: <a href="${esc(link)}" target="_blank" rel="noopener">open PDF</a>.`}catch(e){drive=' (The Drive copy did not save.)'}
+    const n=markInvoiced(c);$('iNote').innerHTML=`Draft saved in Gmail with ${esc(name)} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}`}
+  catch(e){$('iNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':e?.message==='pdf'?'Could not load the PDF tool. Check your connection and try again.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}
   $('iDraft').disabled=false};
 
 /* ---------- Today: hero + week/month ---------- */
@@ -466,12 +587,12 @@ function renderSettings(){$('gClient').value=store.get('lam-gclient','');
   $('gStatus').innerHTML=gValid()?(hasScope(S_DRIVE)&&hasScope(S_CAL_W)?'<span class="ok">Connected</span>':'Connected – tap Connect Google once more to allow Drive backup and adding to your calendar'):(store.get('lam-google-linked',false)?'Signed out – tap Connect to renew':'Not connected');
   const err=sessionStorage.getItem('lam-oauth-err');if(err){$('gStatus').textContent='Google sign-in failed: '+err;sessionStorage.removeItem('lam-oauth-err')}
   $('aStatus').innerHTML=store.get('lam-akey','')?'<span class="ok">Key saved</span>':'No key yet';
-  $('sFooter').value=store.get('lam-footer','');$('sTax').value=store.get('lam-tax',20);$('sPaye').checked=store.get('lam-paye',false);renderDrive()}
+  const P=payDetails();$('sBen').value=P.ben;$('sSort').value=P.sort;$('sAcc').value=P.acc;$('sBank').value=P.bank;$('sTax').value=store.get('lam-tax',20);$('sPaye').checked=store.get('lam-paye',false);renderDrive()}
 $('gConnect').onclick=()=>{const v=$('gClient').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('gStatus').textContent='That does not look like a Google Client ID.';return}store.set('lam-gclient',v);googleSignIn(false)};
 $('gOut').onclick=()=>{G=null;store.del('lam-google');store.del('lam-google-linked');store.del('lam-events-cache');events=[];renderSettings();loadCal();loadMail()};
 $('aSave').onclick=()=>{const v=$('aKey').value.trim();if(!v.startsWith('sk-ant-')){$('aStatus').textContent='Keys start with sk-ant-';return}store.set('lam-akey',v);$('aKey').value='';renderSettings()};
 $('aClear').onclick=()=>{store.del('lam-akey');renderSettings()};
-$('sSave').onclick=()=>{store.set('lam-footer',$('sFooter').value.trim());store.set('lam-tax',Math.max(0,Math.min(60,+$('sTax').value||0)));store.set('lam-paye',$('sPaye').checked);$('sNote').textContent='Saved.';renderAll()};
+$('sSave').onclick=()=>{store.set('lam-pay',{ben:$('sBen').value.trim(),sort:$('sSort').value.trim(),acc:$('sAcc').value.replace(/\s/g,''),bank:$('sBank').value.trim()});store.set('lam-tax',Math.max(0,Math.min(60,+$('sTax').value||0)));store.set('lam-paye',$('sPaye').checked);$('sNote').textContent='Saved.';renderAll()};
 const backup=()=>JSON.stringify(backupObj(),null,1);
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='lam-desk-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent='Backup saved to your downloads.'};
 $('copyBk').onclick=async()=>{try{await navigator.clipboard.writeText(backup());$('bkNote').textContent='Backup copied. Paste it into a note or email to yourself.'}catch(e){$('bkNote').textContent='Copy was blocked. Use Save backup instead.'}};
