@@ -46,6 +46,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .job{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}.job:first-of-type{border-top:0}
 .job .row1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.job b{font-size:17px}
 .amt{font:700 22px "Barlow Condensed";white-space:nowrap}.job .sub{color:var(--mute);font-size:14px}.late{color:var(--red);font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px;padding:12px;background:var(--bg);border-radius:8px}.sum b{display:block;font:700 20px/1.1 "Barlow Condensed";overflow-wrap:anywhere}.sum span{color:var(--mute);font-size:13px}.rt{color:var(--ink)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.seg button{flex:none;min-height:38px;font-size:14px;padding:0 12px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -71,7 +72,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 </section>
 <section class="view" id="v-jobs">
   <div class="card"><div class="hd"><h2>Jobs &amp; payments</h2><small id="jobCount"></small></div>
-    <div class="seg" id="filter"></div><div id="jobs"></div></div>
+    <div class="seg" id="filter"></div><div class="sum" id="sum"></div><div id="jobs"></div></div>
   <div class="card"><h2 style="font-size:22px;margin-bottom:10px">Add a job</h2>
     <button type="button" id="quickShift" style="margin-bottom:10px">Quick add: Cricketers shift</button>
     <form class="form" id="addForm">
@@ -206,10 +207,15 @@ $('fStage').innerHTML=STAGES.map(s=>`<option${s==='Booked'?' selected':''}>${s}<
 function saveJobs(){if(!store.set('lam-jobs',jobs))toast('Could not save on this phone',false);renderJobs()}
 function renderJobs(){const t=today();
   const F=['Open','Camera','Cricketers',...STAGES,'All'];$('filter').innerHTML=F.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('');
-  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':filt==='Camera'?!isShift(j)&&j.stage!=='Paid':filt==='Cricketers'?isShift(j)&&j.stage!=='Paid':j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':filt==='Camera'?!isShift(j):filt==='Cricketers'?isShift(j):j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   $('jobCount').textContent=`${jobs.filter(j=>j.stage!=='Paid').length} open`;
-  $('jobs').innerHTML=rows.length?rows.map(j=>{const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;return `<div class="job"><div class="row1"><b>${esc(j.title)}</b><span class="amt">${esc(money(j.fee,j.cur))}</span></div>
+  const run={},tot={},paid={};rows.forEach(j=>{const c=j.cur||'GBP',f=+j.fee||0;tot[c]=(tot[c]||0)+f;if(j.stage==='Paid')paid[c]=(paid[c]||0)+f});
+  const fmtAll=o=>Object.keys(o).length?Object.entries(o).map(([c,v])=>money(v,c)).join(' + '):money(0,'GBP');
+  const owe={};Object.keys(tot).forEach(c=>owe[c]=tot[c]-(paid[c]||0));
+  $('sum').innerHTML=rows.length?`<div><b>${esc(fmtAll(tot))}</b><span>Total earned</span></div><div><b>${esc(fmtAll(paid))}</b><span>Paid</span></div><div><b>${esc(fmtAll(owe))}</b><span>Still owed</span></div>`:'';
+  $('jobs').innerHTML=rows.length?rows.map(j=>{const c=j.cur||'GBP';run[c]=(run[c]||0)+(+j.fee||0);const runTxt=Object.keys(run).length>1?Object.entries(run).map(([k,v])=>money(v,k)).join(' + '):money(run[c],c);const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;return `<div class="job"><div class="row1"><b>${esc(j.title)}</b><span class="amt">${esc(money(j.fee,j.cur))}</span></div>
     <div class="sub">${esc(fmtD(pd(j.date)))} · ${esc(j.client)}${j.loc&&j.loc!==j.client?' · '+esc(j.loc):''}</div>
+    <div class="sub">Running total <b class="rt">${esc(runTxt)}</b></div>
     <div class="sub ${late?'late':''}">${j.due?(late?'Overdue — was due ':'Pay by ')+esc(fmtD(pd(j.due))):'No pay-by date'}</div>
     <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>';
   renderHero()}
