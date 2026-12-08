@@ -177,7 +177,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 8 · runs by itself: auto-worked, calendar bookings, month-end invoices, payments · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 9 · stays signed in to Google · 8 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -216,19 +216,26 @@ const S_CAL_R='https://www.googleapis.com/auth/calendar.readonly',S_CAL_W='https
 const SCOPES=[S_CAL_R,S_CAL_W,S_MAIL_R,S_MAIL_C,S_DRIVE].join(' ');
 let G=store.get('lam-google',null);
 if(location.hash.includes('access_token=')||location.hash.includes('error=')){
-  const p=new URLSearchParams(location.hash.slice(1));
-  if(p.get('access_token')&&p.get('state')===sessionStorage.getItem('lam-oauth-state')){G={token:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000-60000,scope:p.get('scope')||''};store.set('lam-google',G);store.set('lam-google-linked',true)}
-  else if(p.get('error')&&p.get('error')!=='interaction_required')sessionStorage.setItem('lam-oauth-err',p.get('error'));
+  const p=new URLSearchParams(location.hash.slice(1));const wasSilent=sessionStorage.getItem('lam-oauth-silent')==='1';sessionStorage.removeItem('lam-oauth-silent');
+  if(p.get('access_token')&&p.get('state')===sessionStorage.getItem('lam-oauth-state')){G={token:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000-60000,scope:p.get('scope')||''};store.set('lam-google',G);store.set('lam-google-linked',true);store.set('lam-silent',{t:Date.now(),fail:false})}
+  else if(p.get('error')){if(wasSilent)store.set('lam-silent',{t:Date.now(),fail:true,err:p.get('error')});else sessionStorage.setItem('lam-oauth-err',p.get('error'))}
   history.replaceState(null,'',location.pathname+'#'+(sessionStorage.getItem('lam-oauth-tab')||'today'));
 }
 const gValid=()=>G&&G.token&&G.exp>Date.now();
 const hasScope=s=>gValid()&&String(G.scope||'').includes(s);
 function googleSignIn(silent){const cid=store.get('lam-gclient','');if(!cid){location.hash='#more';return}
   const st=Math.random().toString(36).slice(2);sessionStorage.setItem('lam-oauth-state',st);sessionStorage.setItem('lam-oauth-tab',(location.hash.slice(1)||'today'));
-  if(silent)sessionStorage.setItem('lam-silent-tried','1');
-  const q=new URLSearchParams({client_id:cid,redirect_uri:appUrl,response_type:'token',scope:SCOPES,state:st,include_granted_scopes:'true'});if(silent)q.set('prompt','none');
+  const q=new URLSearchParams({client_id:cid,redirect_uri:appUrl,response_type:'token',scope:SCOPES,state:st,include_granted_scopes:'true'});
+  const who=store.get('lam-gemail','');if(who)q.set('login_hint',who);
+  if(silent){q.set('prompt','none');sessionStorage.setItem('lam-oauth-silent','1')}else sessionStorage.removeItem('lam-oauth-silent');
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q}
-if(!gValid()&&store.get('lam-google-linked',false)&&store.get('lam-gclient','')&&!sessionStorage.getItem('lam-silent-tried')&&navigator.onLine){googleSignIn(true)}
+/* Google passes last an hour. Renew them quietly (no tap) whenever the app opens or comes back with one that has run out or is about to.
+   If Google says it needs you, stop trying for 6 hours and show a one-tap Reconnect card instead, so it never loops. */
+function trySilentRenew(){if(!store.get('lam-google-linked',false)||!store.get('lam-gclient','')||!navigator.onLine)return false;
+  if(G&&G.exp-Date.now()>5*60e3)return false;const s=store.get('lam-silent',{});
+  if(s.t&&Date.now()-s.t<(s.fail?6*3600e3:60e3))return false;
+  store.set('lam-silent',{t:Date.now(),fail:false});googleSignIn(true);return true}
+const renewing=trySilentRenew();
 async function gapi(url,opt={}){if(!gValid())throw{code:'signin'};
   const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+G.token,...(opt.headers||{})}});
   if(r.status===401){G=null;store.del('lam-google');throw{code:'signin'}}
@@ -592,7 +599,7 @@ function renderSettings(){$('gClient').value=store.get('lam-gclient','');
   $('aStatus').innerHTML=store.get('lam-akey','')?'<span class="ok">Key saved</span>':'No key yet';
   const P=payDetails();$('sBen').value=P.ben;$('sSort').value=P.sort;$('sAcc').value=P.acc;$('sBank').value=P.bank;$('sTax').value=store.get('lam-tax',20);$('sPaye').checked=store.get('lam-paye',false);renderDrive()}
 $('gConnect').onclick=()=>{const v=$('gClient').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('gStatus').textContent='That does not look like a Google Client ID.';return}store.set('lam-gclient',v);googleSignIn(false)};
-$('gOut').onclick=()=>{G=null;store.del('lam-google');store.del('lam-google-linked');store.del('lam-events-cache');events=[];renderSettings();loadCal();loadMail()};
+$('gOut').onclick=()=>{G=null;store.del('lam-google');store.del('lam-silent');store.del('lam-gemail');store.del('lam-google-linked');store.del('lam-events-cache');events=[];renderSettings();loadCal();loadMail()};
 $('aSave').onclick=()=>{const v=$('aKey').value.trim();if(!v.startsWith('sk-ant-')){$('aStatus').textContent='Keys start with sk-ant-';return}store.set('lam-akey',v);$('aKey').value='';renderSettings()};
 $('aClear').onclick=()=>{store.del('lam-akey');renderSettings()};
 $('sSave').onclick=()=>{store.set('lam-pay',{ben:$('sBen').value.trim(),sort:$('sSort').value.trim(),acc:$('sAcc').value.replace(/\s/g,''),bank:$('sBank').value.trim()});store.set('lam-tax',Math.max(0,Math.min(60,+$('sTax').value||0)));store.set('lam-paye',$('sPaye').checked);$('sNote').textContent='Saved.';renderAll()};
@@ -677,6 +684,7 @@ async function runAuto(force){autoWorked();if(autoBusy||!gValid()||(!force&&Date
 const isInvoiceDay=d=>addDays(d,2).getDate()===1;
 const readyClients=()=>clientNames().filter(c=>!/^business$/i.test(c)&&(invJobs(c).length||invExps(c).length));
 function renderAuto(){const el=$('auto');if(!el)return;let h='';const t=today();
+  if(store.get('lam-google-linked',false)&&!gValid())h+=`<div class="card auto"><div class="rec"><span class="tally"></span>Google needs one tap</div><p class="note">Google wants you to confirm it’s you before the app can renew your sign-in by itself again.</p><div class="row"><button class="go" type="button" id="gReconnect">Reconnect Google</button></div></div>`;
   (store.get('lam-paysuggest',[])).filter(p=>jobs.some(j=>j.inv===p.no&&j.stage==='Invoiced')).forEach(p=>{
     h+=`<div class="card auto"><div class="rec"><span class="tally" style="background:#2f8a4f"></span>Payment spotted?</div><p><b>${esc(p.no)}</b> · ${esc(p.client)}${p.total?' · '+esc(gbp(p.total)):''}</p><p class="note">Email from ${esc(p.from||'someone')}: “${esc(p.subject||'(no subject)')}” <a href="https://mail.google.com/mail/u/0/#all/${esc(p.id)}" target="_blank" rel="noopener">Open</a></p>
     <div class="row"><button class="go" type="button" data-paid="${esc(p.no)}">Mark paid</button><button type="button" data-notpaid="${esc(p.no)}">Not yet</button></div></div>`});
@@ -693,6 +701,7 @@ function nextInvoiceDay(t){let d=new Date(t);while(!isInvoiceDay(d))d=addDays(d,
 $('auto').addEventListener('click',async e=>{const b=e.target;
   if(b.dataset.paid){undoState=snap();jobs.forEach(j=>{if(j.inv===b.dataset.paid)j.stage='Paid'});store.set('lam-paysuggest',store.get('lam-paysuggest',[]).filter(p=>p.no!==b.dataset.paid));saveAll();toast(`${b.dataset.paid} marked paid`,true)}
   else if(b.dataset.notpaid){store.set('lam-paydismiss',[...store.get('lam-paydismiss',[]),b.dataset.notpaid]);store.set('lam-paysuggest',store.get('lam-paysuggest',[]).filter(p=>p.no!==b.dataset.notpaid));renderAuto()}
+  else if(b.id==='gReconnect')googleSignIn(false);
   else if(b.id==='reviewInv'){setTimeout(()=>$('invCard').scrollIntoView({behavior:'smooth'}),50)}
   else if(b.id==='draftAll'){b.disabled=true;const out=[];
     for(const c of readyClients()){$('iClient').dataset.last='';$('iNo').dataset.auto='1';$('iNo').value='';renderInvoice();$('iClient').value=c;renderInvoice();
@@ -709,8 +718,9 @@ function setTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'tod
   window.scrollTo(0,0);if(t==='inbox'&&!loadedMail){loadedMail=true;loadMail()}if(t==='more')renderSettings()}
 addEventListener('hashchange',setTab);setTab();
 $('eDate').value=iso(new Date());resetForm();renderAll();loadCal();renderDrive();runAuto(true);setInterval(()=>runAuto(false),5*60e3);
+if(hasScope(S_MAIL_R)&&!store.get('lam-gemail',''))gapi('https://gmail.googleapis.com/gmail/v1/users/me/profile').then(r=>{if(r.emailAddress)store.set('lam-gemail',r.emailAddress)}).catch(()=>{});
 if(hasScope(S_DRIVE)&&!store.get('lam-drive',{}).id)driveBackup(false);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();loadCal();runAuto(false);if(loadedMail)loadMail()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(trySilentRenew())return;renderAll();loadCal();runAuto(false);if(loadedMail)loadMail()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>
 </body></html>
