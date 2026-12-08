@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live Angle Media</title>
+<meta name="theme-color" content="#16191e">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LAM Desk">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#101215);--card:light-dark(#fff,#181b20);--ink:light-dark(#14171c,#eceae6);--mute:light-dark(#5d636c,#9aa0a8);--line:light-dark(#dedbd5,#2a2e35);--red:#e3262f;--band:#16191e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}h2{font-size:28px}a{color:inherit}
+.top{background:var(--band);color:#f1efea;padding:max(14px,env(safe-area-inset-top)) 18px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:10px;align-items:center;font:700 20px "Barlow Condensed"}.top small{color:#b8bcc3;font-size:13px}
+.tally{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #e3262f33,0 0 14px #e3262f;flex:none}
+main{max-width:720px;margin:0 auto;padding:16px}
+.view{display:none}.view.on{display:grid;gap:16px}
+.hero{background:var(--band);color:#f1efea;margin:-16px -16px 0;padding:0 16px 18px}
+.vf{position:relative;padding:28px 26px;background:radial-gradient(120% 90% at 20% 0%,#2a313c,#1b1f26 55%,#14171b);border-radius:8px;display:grid;gap:14px}
+.vf::before,.vf::after,.vf i::before,.vf i::after{content:"";position:absolute;width:28px;height:28px;border:3px solid #f1efea;opacity:.85}
+.vf::before{top:10px;left:10px;border-right:0;border-bottom:0}.vf::after{top:10px;right:10px;border-left:0;border-bottom:0}
+.vf i::before{bottom:10px;left:10px;border-right:0;border-top:0}.vf i::after{bottom:10px;right:10px;border-left:0;border-top:0}
+.rec{display:flex;gap:8px;align-items:center;font:600 14px Barlow;color:#d6d9de}.rec .tally{animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.rec .tally{animation:none}}
+.vf h1{font-size:clamp(30px,8vw,44px)}.vf .meta{color:#c9ccd2;display:grid;gap:2px}
+.cd{font:700 64px/1 "Barlow Condensed";color:#fff}.cd span{font-size:20px;color:#b8bcc3;margin-left:6px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.fig{border-top:3px solid #3a414c;padding-top:8px}.fig:first-child{border-color:var(--red)}
+.fig b{display:block;font:700 clamp(22px,6.5vw,32px)/1.05 "Barlow Condensed";overflow-wrap:anywhere}.fig span{color:#b8bcc3;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.hd small,.note{color:var(--mute);font-size:13px}
+.list{list-style:none;margin:0;padding:0}.list li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.d{font:700 26px/1 "Barlow Condensed";white-space:nowrap}.d small{display:block;font:500 13px Barlow;color:var(--mute)}
+.list b{display:block}.list span{color:var(--mute);font-size:14px}
+.mail li{display:block}.mail a{display:block;text-decoration:none}.mail span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.state{color:var(--mute);padding:8px 0}
+button,.btn{font:600 16px Barlow;min-height:46px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.go{background:var(--red);border-color:var(--red);color:#fff}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{font:16px Barlow;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:46px;padding:8px 10px;width:100%}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.job{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}.job:first-of-type{border-top:0}
+.job .row1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.job b{font-size:17px}
+.amt{font:700 22px "Barlow Condensed";white-space:nowrap}.job .sub{color:var(--mute);font-size:14px}.late{color:var(--red);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.seg button{flex:none;min-height:38px;font-size:14px;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.form .full{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:40px;font-size:15px}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;min-height:90px}
+.tools{display:grid;gap:10px}.tools a{display:block;padding:14px;border:1px solid var(--line);border-left:4px solid var(--mute);border-radius:8px;background:var(--card);text-decoration:none}.tools span{display:block;color:var(--mute);font-size:14px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}details ol{padding-left:20px;margin:6px 0}details li{margin:4px 0}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.ok{color:#2f8a4f;font-weight:600}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--band);border-top:1px solid #2a2e35;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom))}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;justify-content:center;color:#9aa0a8;text-decoration:none;font:600 12px Barlow}
+.tabs a[aria-current=page]{color:#fff}.tabs a[aria-current=page] svg{stroke:var(--red)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--band);color:#fff;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;justify-content:space-between;z-index:9;max-width:520px;margin:0 auto}
+.toast button{min-height:38px;background:transparent;color:#fff;border-color:#555}
+</style></head><body>
+<header class="top"><div class="brand"><span class="tally"></span>Live Angle Media</div><small id="dateLine"></small></header>
+<main>
+<section class="view" id="v-today">
+  <div class="hero"><div class="vf" id="next"><i></i></div><div class="figs" id="figs"></div></div>
+  <div class="card"><div class="hd"><h2>Run sheet</h2><small>Next 30 days</small></div><div id="cal" class="state"></div></div>
+</section>
+<section class="view" id="v-jobs">
+  <div class="card"><div class="hd"><h2>Jobs &amp; payments</h2><small id="jobCount"></small></div>
+    <div class="seg" id="filter"></div><div id="jobs"></div></div>
+  <div class="card"><h2 style="font-size:22px;margin-bottom:10px">Add a job</h2>
+    <form class="form" id="addForm">
+      <label>Date<input id="fDate" type="date" required></label><label>Pay by<input id="fDue" type="date"></label>
+      <label class="full">Client<input id="fClient" required autocomplete="organization"></label>
+      <label class="full">Job<input id="fTitle" required></label>
+      <label class="full">Location<input id="fLoc"></label>
+      <label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
+      <label class="full">Stage<select id="fStage"></select></label>
+      <button class="go full" type="submit">Add job</button>
+    </form></div>
+</section>
+<section class="view" id="v-inbox">
+  <div class="card"><div class="hd"><h2>Inbox</h2><small>Last 14 days</small></div><div id="mail" class="state"></div></div>
+</section>
+<section class="view" id="v-assistant">
+  <div class="card" style="display:grid;gap:12px"><div class="hd" style="margin:0"><h2>Ask Claude</h2><small>Knows your jobs and calendar</small></div>
+    <div class="chips" id="chips"></div>
+    <textarea id="ask" rows="4" placeholder="e.g. Quote for two camera ops at a point-to-point meeting, 1 day"></textarea>
+    <div class="row"><button class="go" id="askBtn" type="button">Draft it</button><button id="copyBtn" type="button">Copy</button></div>
+    <div class="out" id="out" aria-live="polite">Pick a task above or type your own.</div>
+    <div id="draftBox" style="display:grid;gap:8px"><input id="to" type="email" placeholder="Recipient email" autocomplete="email"><input id="subj" placeholder="Subject"><button id="draftBtn" type="button">Save to Gmail drafts</button><p class="note" id="draftNote" style="margin:0"></p></div>
+  </div>
+</section>
+<section class="view" id="v-more">
+  <div class="card" style="display:grid;gap:12px"><h2>Connections</h2>
+    <div><b>Google Calendar &amp; Gmail</b> <span id="gStatus" class="note"></span></div>
+    <label>Google OAuth Client ID<input id="gClient" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off"></label>
+    <div class="row"><button class="go" id="gConnect" type="button">Connect Google</button><button id="gOut" type="button">Disconnect</button></div>
+    <details><summary>How to get a Client ID (10 minutes, free)</summary><ol>
+      <li>Go to <a href="https://console.cloud.google.com/">console.cloud.google.com</a> and create a project called “LAM Desk”.</li>
+      <li>APIs &amp; Services → Library: enable <b>Gmail API</b> and <b>Google Calendar API</b>.</li>
+      <li>OAuth consent screen: choose External, app name “LAM Desk”, add your own email as a <b>test user</b>.</li>
+      <li>Credentials → Create credentials → OAuth client ID → <b>Web application</b>.</li>
+      <li>Authorised JavaScript origin: <code id="origin"></code><br>Authorised redirect URI: <code id="redir"></code></li>
+      <li>Copy the Client ID into the box above and tap Connect Google.</li></ol>
+      <p class="note">Google will warn the app is unverified because it is your private app: tap Continue.</p></details>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <div><b>Claude assistant</b> <span id="aStatus" class="note"></span></div>
+    <label>Anthropic API key<input id="aKey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+    <div class="row"><button class="go" id="aSave" type="button">Save key</button><button id="aClear" type="button">Remove key</button></div>
+    <details><summary>How to get an API key</summary><ol>
+      <li>Sign in at <a href="https://platform.claude.com/">platform.claude.com</a> and add a little credit (each draft costs a few pence).</li>
+      <li>Set a monthly spend limit under Limits, so costs can never surprise you.</li>
+      <li>API keys → Create key, copy it into the box above.</li></ol>
+      <p class="note">The key stays on this phone only and is sent only to Anthropic.</p></details>
+  </div>
+  <div class="card" style="display:grid;gap:10px"><h2>Backup</h2><p class="note" style="margin:0">Jobs are stored on this phone. Save a backup now and then.</p>
+    <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
+  <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
+</section>
+</main>
+<nav class="tabs" aria-label="Sections">
+  <a href="#today"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg>Today</a>
+  <a href="#jobs"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Jobs</a>
+  <a href="#inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Inbox</a>
+  <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Claude</a>
+  <a href="#more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+</nav>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+<script>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const STAGES=['Enquiry','Booked','Shot','Invoiced','Paid'];
+const pd=s=>{if(!s)return null;if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}const d=new Date(s);return isNaN(d)?null:d};
+const today=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+const fmtD=d=>d?d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';
+const money=(n,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||'GBP',maximumFractionDigits:0}).format(n||0)}catch(e){return (c||'')+' '+(n||0)}};
+const appUrl=location.origin+location.pathname.replace(/index\.html$/,'');
+$('dateLine').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+$('origin').textContent=location.origin;$('redir').textContent=appUrl;
+
+/* ---------- Google sign-in (OAuth redirect, token kept on this phone) ---------- */
+const SCOPES='https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose';
+let G=store.get('lam-google',null);
+let pendingTab=null;
+if(location.hash.includes('access_token=')||location.hash.includes('error=')){
+  const p=new URLSearchParams(location.hash.slice(1));
+  if(p.get('access_token')&&p.get('state')===sessionStorage.getItem('lam-oauth-state')){G={token:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000-60000};store.set('lam-google',G);store.set('lam-google-linked',true)}
+  else if(p.get('error')&&p.get('error')!=='interaction_required')sessionStorage.setItem('lam-oauth-err',p.get('error'));
+  pendingTab=sessionStorage.getItem('lam-oauth-tab')||'today';
+  history.replaceState(null,'',location.pathname+'#'+pendingTab);
+}
+const gValid=()=>G&&G.token&&G.exp>Date.now();
+function googleSignIn(silent){const cid=store.get('lam-gclient','');if(!cid){location.hash='#more';$('gClient').focus();return}
+  const st=Math.random().toString(36).slice(2);sessionStorage.setItem('lam-oauth-state',st);sessionStorage.setItem('lam-oauth-tab',(location.hash.slice(1)||'today'));
+  if(silent)sessionStorage.setItem('lam-silent-tried','1');
+  const q=new URLSearchParams({client_id:cid,redirect_uri:appUrl,response_type:'token',scope:SCOPES,state:st,include_granted_scopes:'true'});if(silent)q.set('prompt','none');
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q}
+// Quietly renew an expired token once per app launch if Google was linked before.
+if(!gValid()&&store.get('lam-google-linked',false)&&store.get('lam-gclient','')&&!sessionStorage.getItem('lam-silent-tried')&&navigator.onLine){googleSignIn(true)}
+async function gapi(url,opt={}){if(!gValid())throw{code:'signin'};
+  const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+G.token,...(opt.headers||{})}});
+  if(r.status===401){G=null;store.del('lam-google');throw{code:'signin'}}
+  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw{code:'http',status:r.status,message:m}}
+  return r.json()}
+function needGoogle(el,what){el.className='state';el.innerHTML='';const p=document.createElement('p');p.textContent=store.get('lam-gclient','')?`Sign in to Google to see your ${what}.`:`Connect Google in Settings to see your ${what}.`;const b=document.createElement('button');b.className='go';b.textContent=store.get('lam-gclient','')?'Sign in to Google':'Open Settings';b.onclick=()=>googleSignIn(false);el.append(p,b)}
+function gErr(el,e,what){if(e?.code==='signin')return needGoogle(el,what);el.className='state';el.textContent=!navigator.onLine?'You are offline. Showing nothing new until you reconnect.':(e?.status===403?`Google refused access to your ${what}. Check the API is enabled in your Google Cloud project.`:`Couldn't load your ${what}. Pull down or reopen the app to try again.`)}
+
+/* ---------- Calendar & Gmail ---------- */
+let events=store.get('lam-events-cache',[]);
+async function loadCal(){const el=$('cal');if(!gValid()){renderCal(events,true);if(!events.length)needGoogle(el,'calendar');return}
+  try{const s=new Date(),e=new Date(Date.now()+30*864e5);
+    const p=await gapi('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+new URLSearchParams({timeMin:s.toISOString(),timeMax:e.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'25'}));
+    events=(p.items||[]).filter(x=>x.status!=='cancelled');store.set('lam-events-cache',events);renderCal(events,false)}catch(e){gErr(el,e,'calendar')}}
+function renderCal(list,stale){const el=$('cal');el.className='';
+  el.innerHTML=list.length?(stale?'<p class="note">Saved copy — sign in to refresh.</p>':'')+'<ul class="list">'+list.map(e=>{const d=pd(e.start?.date||e.start?.dateTime);const t=e.start?.dateTime&&d?d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'All day';const u=typeof e.htmlLink==='string'&&e.htmlLink.startsWith('https://')?e.htmlLink:'';
+    return `<li><div class="d">${d?d.getDate():''}<small>${esc(d?d.toLocaleDateString('en-GB',{weekday:'short',month:'short'}):'')}</small></div><div><b>${u?`<a href="${esc(u)}">${esc(e.summary||'Untitled')}</a>`:esc(e.summary||'Untitled')}</b><span>${esc(t)}${e.location?' · '+esc(e.location):''}</span></div></li>`}).join('')+'</ul>':'<div class="state">Nothing in the next 30 days.</div>';renderHero()}
+async function loadMail(){const el=$('mail');if(!gValid())return needGoogle(el,'inbox');el.className='state';el.textContent='Loading your inbox…';
+  try{const l=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/threads?'+new URLSearchParams({q:'in:inbox newer_than:14d',maxResults:'12'}));
+    const th=l.threads||[];if(!th.length){el.textContent='Inbox clear for the last two weeks.';return}
+    const full=await Promise.all(th.map(t=>gapi(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(t.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`).catch(()=>null)));
+    el.className='';el.innerHTML='<ul class="list mail">'+th.map((t,i)=>{const msgs=full[i]?.messages||[];const m=msgs[msgs.length-1]||{};const h=n=>(m.payload?.headers||[]).find(x=>x.name.toLowerCase()===n)?.value||'';
+      const from=h('from').replace(/<.*>/,'').replace(/"/g,'').trim();const unread=(m.labelIds||[]).includes('UNREAD');
+      return `<li><a href="https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(t.id)}"><b style="${unread?'':'font-weight:500'}">${esc(h('subject')||'(no subject)')}</b><span>${esc(from)} — ${esc(decode(t.snippet))}</span></a></li>`}).join('')+'</ul>'}
+  catch(e){gErr(el,e,'inbox')}}
+const decode=s=>{const t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value};
+
+/* ---------- Jobs ---------- */
+let jobs=store.get('lam-jobs',null);
+if(!jobs){jobs=[{id:'msa-arena-open',date:'2026-12-11',client:'My Sports Analysis Ltd',title:'Arena Open livestream – corner/endzone camera, 11–14 Dec',loc:'Brookshire Polo Club, Texas',fee:750,cur:'USD',due:'2026-12-31',stage:'Booked'}];store.set('lam-jobs',jobs)}
+let filt='Open';
+$('fStage').innerHTML=STAGES.map(s=>`<option${s==='Booked'?' selected':''}>${s}</option>`).join('');
+function saveJobs(){if(!store.set('lam-jobs',jobs))toast('Could not save on this phone',false);renderJobs()}
+function renderJobs(){const t=today();
+  const F=['Open',...STAGES,'All'];$('filter').innerHTML=F.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('');
+  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  $('jobCount').textContent=`${jobs.filter(j=>j.stage!=='Paid').length} open`;
+  $('jobs').innerHTML=rows.length?rows.map(j=>{const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;return `<div class="job"><div class="row1"><b>${esc(j.title)}</b><span class="amt">${esc(money(j.fee,j.cur))}</span></div>
+    <div class="sub">${esc(fmtD(pd(j.date)))} · ${esc(j.client)}${j.loc?' · '+esc(j.loc):''}</div>
+    <div class="sub ${late?'late':''}">${j.due?(late?'Overdue — was due ':'Pay by ')+esc(fmtD(pd(j.due))):'No pay-by date'}</div>
+    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option${s===j.stage?' selected':''}>${s}</option>`).join('')}</select><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>';
+  renderHero()}
+$('filter').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;renderJobs()}};
+$('jobs').addEventListener('change',e=>{const j=jobs.find(x=>x.id===e.target.dataset.id);if(j){j.stage=e.target.value;if(j.stage==='Invoiced'&&!j.due){const d=new Date();d.setDate(d.getDate()+14);j.due=d.toISOString().slice(0,10)}saveJobs()}});
+let undoJobs=null;
+$('jobs').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;undoJobs=JSON.parse(JSON.stringify(jobs));jobs=jobs.filter(j=>j.id!==id);saveJobs();toast('Job removed',true)});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();jobs.push({id:'j'+Date.now().toString(36),date:$('fDate').value,due:$('fDue').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),fee:+$('fFee').value||0,cur:$('fCur').value,stage:$('fStage').value});e.target.reset();$('fStage').value='Booked';filt='Open';saveJobs();toast('Job added',false)});
+function toast(msg,canUndo){$('toastMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',5000)}
+$('undo').onclick=()=>{if(undoJobs){jobs=undoJobs;undoJobs=null;saveJobs()}$('toast').style.display='none'};
+
+/* ---------- Today hero ---------- */
+function renderHero(){const t=today();
+  const up=events.map(e=>({t:e.summary||'Untitled',d:pd(e.start?.date||e.start?.dateTime),loc:e.location})).filter(e=>e.d&&e.d>=t);
+  const jUp=jobs.filter(j=>j.stage!=='Paid'&&pd(j.date)>=t).map(j=>({t:j.title,d:pd(j.date),loc:j.loc,who:j.client})).sort((a,b)=>a.d-b.d);
+  const n=[up[0],jUp[0]].filter(Boolean).sort((a,b)=>a.d-b.d)[0];
+  const v=$('next');
+  if(!n)v.innerHTML='<i></i><div class="rec"><span class="tally"></span>Standby</div><h1>No shoots booked yet</h1><div class="meta">Add a job, or connect your calendar in Settings.</div>';
+  else{const days=Math.round((n.d-t)/864e5);v.innerHTML=`<i></i><div class="rec"><span class="tally"></span>${days<=0?'On air today':'Next shoot'}</div><h1>${esc(n.t)}</h1><div class="meta"><span>${esc(fmtD(n.d))}</span>${n.loc?`<span>${esc(n.loc)}</span>`:''}${n.who?`<span>${esc(n.who)}</span>`:''}</div><div class="cd">${days<=0?'Today':days}${days>0?`<span>day${days==1?'':'s'} to go</span>`:''}</div>`}
+  const owed={};jobs.filter(j=>['Booked','Shot','Invoiced'].includes(j.stage)).forEach(j=>owed[j.cur]=(owed[j.cur]||0)+(+j.fee||0));
+  const owedTxt=Object.keys(owed).length?Object.entries(owed).map(([c,v])=>money(v,c)).join(' + '):money(0,'GBP');
+  const overdue=jobs.filter(j=>j.stage!=='Paid'&&j.due&&pd(j.due)<t).length;
+  $('figs').innerHTML=`<div class="fig"><b>${esc(owedTxt)}</b><span>Still to be paid</span></div><div class="fig"><b>${overdue}</b><span>Overdue</span></div><div class="fig"><b>${jobs.filter(j=>j.stage!=='Paid').length}</b><span>Open jobs</span></div>`}
+
+/* ---------- Claude assistant (your own API key, called from this phone) ---------- */
+const PRESETS=[['Quote','Write a clear, friendly quote email for this job, with a line-item breakdown (day rate, kit, travel) in GBP unless I say otherwise, and payment terms of 14 days:'],['Chase payment','Write a polite but firm payment reminder email for my oldest unpaid job, quoting the amount and due date.'],['Kit list','Make a kit and pre-shoot checklist for my next shoot, grouped by camera, audio, power, rigging, comms and admin.'],['Social caption','Write three short social captions (Instagram, LinkedIn, X) about my next shoot, behind-the-scenes tone, with a few hashtags.'],['Reply to enquiry','Write a reply to a new client enquiry asking for date, venue, number of cameras, delivery format and budget:'],['Week plan','Plan my week day by day from my calendar and open jobs, flagging travel days and invoices to send.']];
+$('chips').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p[0]}</button>`).join('');
+$('chips').onclick=e=>{const i=e.target.dataset.p;if(i!=null){$('ask').value=PRESETS[i][1]+' ';$('ask').focus()}};
+let busy=false;
+$('askBtn').onclick=async()=>{const q=$('ask').value.trim();if(!q||busy)return;const key=store.get('lam-akey','');
+  if(!key){$('out').textContent='Add your Anthropic API key in Settings to use the assistant.';return}
+  if(!navigator.onLine){$('out').textContent='You are offline. Try again when you have signal.';return}
+  busy=true;$('askBtn').disabled=true;$('out').textContent='Drafting…';
+  const ctx='You are the assistant inside the work app of Live Angle Media, a UK freelance camera operator and live-production business (racecourses, sports livestreams, events). The owner signs off as Michael, Live Angle Media. Today is '+new Date().toDateString()+'.\nJobs: '+JSON.stringify(jobs)+'\nCalendar, next 30 days: '+JSON.stringify(events.slice(0,15).map(e=>({title:e.summary,start:e.start,location:e.location})))+'\nWrite in British English. Plain text only, no markdown. If you write an email, put "Subject: ..." on the first line, then the body.';
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},fallbacks:'default',system:ctx,messages:[{role:'user',content:q}]})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('out').textContent=r.status===401?'That API key was not accepted. Check it in Settings.':r.status===429?'Too many requests right now. Wait a minute and try again.':r.status===400&&/credit/i.test(j.error?.message||'')?'Your Anthropic account is out of credit. Top up at platform.claude.com.':'Claude could not answer ('+r.status+'). '+(j.error?.message||'');return}
+    if(j.stop_reason==='refusal'){$('out').textContent='Claude declined this one. Try rewording the request.';return}
+    const text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+    $('out').textContent=text||'No answer came back. Try again.';const m=text.match(/^Subject:\s*(.+)$/m);if(m)$('subj').value=m[1].trim()}
+  catch(e){$('out').textContent='Could not reach Claude. Check your connection and try again.'}
+  finally{busy=false;$('askBtn').disabled=false}};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('out').textContent);$('copyBtn').textContent='Copied'}catch(e){$('copyBtn').textContent='Select and copy'}setTimeout(()=>$('copyBtn').textContent='Copy',1500)};
+const b64u=s=>{const bytes=new TextEncoder().encode(s);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+$('draftBtn').onclick=async()=>{const to=$('to').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$('draftNote').textContent='Add a recipient email first.';return}
+  if(!gValid()){$('draftNote').textContent='Sign in to Google first (Settings).';return}
+  const body=$('out').textContent.replace(/^Subject:.*\n+/m,'');const subj=$('subj').value.trim();
+  const mime=`To: ${to}\r\nSubject: =?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(subj)))}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
+  $('draftBtn').disabled=true;$('draftNote').textContent='Saving draft…';
+  try{await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});$('draftNote').innerHTML='Draft saved in Gmail. Nothing has been sent. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>'}
+  catch(e){$('draftNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':'Gmail may not have saved it. Check your drafts before trying again.'}
+  $('draftBtn').disabled=false};
+
+/* ---------- Settings ---------- */
+function renderSettings(){$('gClient').value=store.get('lam-gclient','');$('gStatus').innerHTML=gValid()?'<span class="ok">Connected</span>':(store.get('lam-google-linked',false)?'Signed out — tap Connect to renew':'Not connected');
+  const err=sessionStorage.getItem('lam-oauth-err');if(err){$('gStatus').textContent='Google sign-in failed: '+err;sessionStorage.removeItem('lam-oauth-err')}
+  $('aStatus').innerHTML=store.get('lam-akey','')?'<span class="ok">Key saved</span>':'No key yet'}
+$('gConnect').onclick=()=>{const v=$('gClient').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('gStatus').textContent='That does not look like a Google Client ID.';return}store.set('lam-gclient',v);googleSignIn(false)};
+$('gOut').onclick=()=>{G=null;store.del('lam-google');store.del('lam-google-linked');store.del('lam-events-cache');events=[];renderSettings();loadCal();loadMail()};
+$('aSave').onclick=()=>{const v=$('aKey').value.trim();if(!v.startsWith('sk-ant-')){$('aStatus').textContent='Keys start with sk-ant-';return}store.set('lam-akey',v);$('aKey').value='';renderSettings()};
+$('aClear').onclick=()=>{store.del('lam-akey');renderSettings()};
+const backup=()=>JSON.stringify({app:'lam-desk',saved:new Date().toISOString(),jobs},null,1);
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='lam-jobs-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent='Backup saved to your downloads.'};
+$('copyBk').onclick=async()=>{try{await navigator.clipboard.writeText(backup());$('bkNote').textContent='Backup copied. Paste it into a note or email to yourself.'}catch(e){$('bkNote').textContent='Copy was blocked. Use Save backup instead.'}};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.jobs))throw 0;undoJobs=JSON.parse(JSON.stringify(jobs));jobs=d.jobs;saveJobs();$('bkNote').textContent=`Restored ${jobs.length} jobs.`;toast('Backup restored',true)}catch(x){$('bkNote').textContent='That file is not a LAM Desk backup.'}e.target.value=''};
+const TOOLS=[['Jobs & Invoices','The full ledger sheet','K2y124MsD6RSeL7e53m9cx'],['Business templates','Quotes, invoices, terms','WMZFfDG3BPfcw5FDks4HMA'],['EPK','Press kit for clients','3JV7HJKNtPEZYwyMai6Yda'],['Website','Live Angle Media site design','5zKqhDab6ngFnmzLz4ZPQT'],['Towcester camera setup','Camera position procedure','WmxPg2uygny6d9g6kShYpX'],['Logo','Brand mark','1fVcgSYDpfeGMp9h5XtwgX']];
+$('tools').innerHTML=TOOLS.map(t=>`<a href="https://claude.ai/artifact/${t[2]}"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></a>`).join('');
+
+/* ---------- Tabs ---------- */
+const TABS=['today','jobs','inbox','assistant','more'];let loadedMail=false;
+function setTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'today';
+  TABS.forEach(x=>$('v-'+x).classList.toggle('on',x===t));
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  window.scrollTo(0,0);if(t==='inbox'&&!loadedMail){loadedMail=true;loadMail()}if(t==='more')renderSettings()}
+addEventListener('hashchange',setTab);setTab();
+renderJobs();loadCal();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderJobs();loadCal();if(loadedMail)loadMail()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script>
+</body></html>
