@@ -65,6 +65,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 .toast button{min-height:38px;background:transparent;color:#fff;border-color:#555}
 .chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:46px}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
 [hidden]{display:none!important}
+#auto{display:grid;gap:12px;margin-bottom:12px}#auto:empty{display:none}.auto p{margin:8px 0}.auto .rec{color:var(--ink)}.auto .row{margin-top:6px}
 .sum .wide,.form .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
 .rcpt{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
 .ipv{background:#fff;color:#2b2b2b;border-radius:10px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;font-size:12px}
@@ -80,6 +81,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <main>
 <section class="view" id="v-today">
   <div class="hero"><div class="vf" id="next"><i></i></div><div class="figs" id="figs"></div></div>
+  <div id="auto"></div>
   <div class="card"><div class="hd"><h2 id="perTitle">This week</h2><div class="seg" id="perSeg" style="padding:0"><button type="button" data-per="week" aria-pressed="true">Week</button><button type="button" data-per="month" aria-pressed="false">Month</button></div></div>
     <div class="sum" id="perSum" style="margin-top:0"></div><p class="note" id="perNote" style="margin:6px 0 0"></p></div>
   <div class="card"><div class="hd"><h2>Run sheet</h2><small>Next 30 days</small></div><div id="cal" class="state"></div></div>
@@ -175,7 +177,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 7 · branded PDF invoices · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 8 · runs by itself: auto-worked, calendar bookings, month-end invoices, payments · 8 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -245,7 +247,7 @@ const SEED=[{"id": "cr-2026-11-29", "date": "2026-11-29", "client": "The Cricket
 {const done=store.get('lam-seeded',[]);const t0=today();let ch=false;
  SEED.forEach(s=>{const have=jobs.find(x=>x.id===s.id);
    if(have){for(const k of ['start','end','hours'])if(have[k]==null){have[k]=s[k];ch=true}if(!have.kind){have.kind='shift';ch=true}return}
-   if(done.includes(s.id))return;jobs.push({...s,stage:pd(s.date)<=t0?'Shot':'Booked'});done.push(s.id);ch=true});
+   if(done.includes(s.id))return;jobs.push({...s,stage:(jobEnd(s)||Infinity)<=new Date()?'Shot':'Booked'});done.push(s.id);ch=true});
  if(ch){store.set('lam-jobs',jobs);store.set('lam-seeded',done)}}
 const jobHours=j=>j.hours!=null&&j.hours!==''?+j.hours:(j.start&&j.end?hoursBetween(j.start,j.end):(isShift(j)?(+j.fee||0)/CR_RATE:0));
 let backupT;
@@ -427,7 +429,8 @@ function invProblem(c,needEmail){const d=invoiceDoc(c),P=payDetails();
   if(needEmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.bill_email))return'Add the client’s email address first.';
   return''}
 function rememberClient(c){const k=c.toLowerCase();for(const[key,id]of[['lam-emails','iTo'],['lam-cc','iCc'],['lam-contacts','iWho']]){const m=store.get(key,{});m[k]=$(id).value.trim();store.set(key,m)}}
-function markInvoiced(c){const no=$('iNo').value.trim(),due=iso(addDays(pd($('iDate').value)||today(),+$('iDays').value||14));const{js,xs}=invoiceData(c);
+function markInvoiced(c){const no=$('iNo').value.trim(),dd=pd($('iDate').value)||today(),due=iso(addDays(dd,+$('iDays').value||14));const{js,xs}=invoiceData(c);const doc=invoiceDoc(c);
+  const invs=store.get('lam-invoices',[]).filter(i=>i.no!==no);invs.push({no,client:c,date:iso(dd),total:doc.total,period:doc.period,jobs:js.map(j=>j.id),expenses:xs.map(x=>x.id),source:'app'});store.set('lam-invoices',invs);
   undoState=snap();js.forEach(j=>{j.stage='Invoiced';j.inv=no;j.due=due});xs.forEach(x=>x.inv=no);
   const m=/^LAM-(\d+)-/.exec(no);if(m)store.set('lam-invno',Math.max(store.get('lam-invno',0),+m[1]));$('iNo').value='';$('iNo').dataset.auto='1';$('iClient').dataset.last='';$('iFx').value='';saveAll();return js.length+xs.length}
 $('iClient').onchange=renderInvoice;
@@ -457,10 +460,10 @@ async function saveInvoiceToDrive(name,blob){if(!hasScope(S_DRIVE))return null;
   const B='lamdeskpdf'+Date.now();const meta=JSON.stringify({name,mimeType:'application/pdf',parents:[fid]});
   const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${B}\r\nContent-Type: application/pdf\r\n\r\n`,blob,`\r\n--${B}--`]);
   const r=await gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{'content-type':`multipart/related; boundary=${B}`},body});return r.webViewLink||null}
-$('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;const p=invProblem(c,true);if(p){$('iNote').textContent=p;return}
-  if(!hasScope(S_MAIL_C)){$('iNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google in Settings first, or use Save PDF.';return}
+async function draftInvoice(c){const p=invProblem(c,true);if(p)return{ok:false,msg:esc(p)};
+  if(!hasScope(S_MAIL_C))return{ok:false,msg:gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google in Settings first, or use Save PDF.'};
   rememberClient(c);const d=invoiceDoc(c);const{xs}=invoiceData(c);const who=$('iWho').value.trim().split(/\s+/)[0];const cc=$('iCc').value.split(/[,;\s]+/).filter(x=>/@/.test(x));
-  $('iDraft').disabled=true;$('iNote').textContent='Making the PDF…';
+  $('iNote').textContent='Making the PDF…';
   try{const blob=await buildInvoicePdf(d);const name=pdfName(d,c);const sig=await gmailSignature();
     const paras=[`${who?'Hi '+who:'Hello'},`,`Please find attached invoice ${d.number} for ${d.period}, totalling ${gbp(d.total)}. The payment details are on the attached invoice.`];
     if(d.lines.some(l=>l.fx))paras.push(`The agreed ${invJobs(c).filter(j=>(j.cur||'GBP')!=='GBP').map(j=>money(j.fee,j.cur)).join(' and ')} has been converted to GBP at the rate on the invoice date.`);
@@ -475,9 +478,9 @@ $('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;const p=in
     mime+=`--${B}--`;$('iNote').textContent='Saving the draft…';
     await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
     let drive='';try{const link=await saveInvoiceToDrive(name,blob);if(link)drive=` A copy is in your Drive: <a href="${esc(link)}" target="_blank" rel="noopener">open PDF</a>.`}catch(e){drive=' (The Drive copy did not save.)'}
-    const n=markInvoiced(c);$('iNote').innerHTML=`Draft saved in Gmail with ${esc(name)} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}`}
-  catch(e){$('iNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':e?.message==='pdf'?'Could not load the PDF tool. Check your connection and try again.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}
-  $('iDraft').disabled=false};
+    const n=markInvoiced(c);return{ok:true,no:d.number,msg:`Draft saved in Gmail with ${esc(name)} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}`}}
+  catch(e){return{ok:false,msg:e?.code==='signin'?'Sign in to Google again, then retry.':e?.message==='pdf'?'Could not load the PDF tool. Check your connection and try again.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}}}
+$('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;$('iDraft').disabled=true;const r=await draftInvoice(c);$('iNote').innerHTML=r.msg;$('iDraft').disabled=false};
 
 /* ---------- Today: hero + week/month ---------- */
 let events=store.get('lam-events-cache',[]);let per='week';
@@ -523,9 +526,9 @@ async function loadMail(){const el=$('mail');if(!gValid())return needGoogle(el,'
 
 /* ---------- Drive backup ---------- */
 const BK_NAME='LAM Desk backup.json';
-const backupObj=()=>({app:'lam-desk',v:6,saved:new Date().toISOString(),jobs,expenses,seeded:store.get('lam-seeded',[]),emails:store.get('lam-emails',{}),invno:store.get('lam-invno',0)});
+const backupObj=()=>({app:'lam-desk',v:7,saved:new Date().toISOString(),jobs,expenses,invoices:store.get('lam-invoices',[]),seeded:store.get('lam-seeded',[]),emails:store.get('lam-emails',{}),invno:store.get('lam-invno',0)});
 function applyBackup(d){if(!d||!Array.isArray(d.jobs))throw new Error('bad');undoState=snap();jobs=d.jobs;expenses=Array.isArray(d.expenses)?d.expenses:[];
-  if(Array.isArray(d.seeded))store.set('lam-seeded',d.seeded);if(d.emails)store.set('lam-emails',d.emails);if(d.invno)store.set('lam-invno',Math.max(store.get('lam-invno',0),+d.invno||0))}
+  if(Array.isArray(d.seeded))store.set('lam-seeded',d.seeded);if(d.emails)store.set('lam-emails',d.emails);if(Array.isArray(d.invoices))store.set('lam-invoices',d.invoices);if(d.invno)store.set('lam-invno',Math.max(store.get('lam-invno',0),+d.invno||0))}
 async function findDriveBackup(){const r=await gapi('https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:`name='${BK_NAME}' and trashed=false`,fields:'files(id,modifiedTime)',orderBy:'modifiedTime desc',pageSize:'5'}));return(r.files||[])[0]||null}
 let driveBusy=null,driveAgain=false;
 async function driveBackup(manual){if(driveBusy){driveAgain=true;return driveBusy}driveBusy=driveBackupRun(manual);try{await driveBusy}finally{driveBusy=null}if(driveAgain){driveAgain=false;return driveBackup(false)}}
@@ -600,17 +603,114 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyBack
 const TOOLS=[['Jobs & Invoices','The full ledger sheet','K2y124MsD6RSeL7e53m9cx'],['Business templates','Quotes, invoices, terms','WMZFfDG3BPfcw5FDks4HMA'],['EPK','Press kit for clients','3JV7HJKNtPEZYwyMai6Yda'],['Website','Live Angle Media site design','5zKqhDab6ngFnmzLz4ZPQT'],['Towcester camera setup','Camera position procedure','WmxPg2uygny6d9g6kShYpX'],['Logo','Brand mark','1fVcgSYDpfeGMp9h5XtwgX']];
 $('tools').innerHTML=TOOLS.map(t=>`<a href="https://claude.ai/artifact/${t[2]}"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></a>`).join('');
 
+/* ---------- Runs by itself: jobs marked worked, calendar bookings, month-end invoices, payments ---------- */
+const KNOWN_CLIENTS=['The Cricketers','My Sports Analysis Ltd','International Polo Academy'];
+const normC=s=>String(s||'').toLowerCase().replace(/^the\s+/,'').replace(/\s+(ltd|limited)\.?$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+const initialsC=s=>{const w=normC(s).split(' ').filter(Boolean);return w.length>1?w.map(x=>x[0]).join(''):''};
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function clientTokens(c){return[normC(c),initialsC(c)].filter(Boolean)}
+function clientInText(c,text){const t=' '+normC(text)+' ';return clientTokens(c).some(k=>t.includes(' '+k+' '))}
+function matchClient(name){const n=normC(name);return allClients().find(c=>normC(c)===n||initialsC(c)===n)||null}
+function allClients(){const have=clientNames().filter(c=>!/^business$/i.test(c));return[...have,...KNOWN_CLIENTS.filter(k=>!have.some(c=>normC(c)===normC(k)))]}
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function jobEnd(j){const d=pd(j.date);if(!d)return null;
+  const m=/\b(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]{3})/.exec(j.title||'');
+  if(m&&+m[1]===d.getDate()&&MON[m[3].toLowerCase()]!=null){const e=new Date(d.getFullYear(),MON[m[3].toLowerCase()],+m[2]);if(e<d)e.setFullYear(e.getFullYear()+1);return addDays(e,1)}
+  if(j.end){const[h,mi]=j.end.split(':').map(Number);const e=new Date(d);e.setHours(h,mi,0,0);if(j.start&&j.end<=j.start)e.setDate(e.getDate()+1);return e}
+  return addDays(d,1)}
+function autoWorked(){const now=new Date();const due=jobs.filter(j=>j.stage==='Booked'&&(jobEnd(j)||Infinity)<=now);if(!due.length)return;
+  undoState=snap();due.forEach(j=>j.stage='Shot');saveAll();toast(due.length===1?`${due[0].title} marked worked`:`${due.length} jobs marked worked`,true)}
+
+const hhmm=s=>{const d=new Date(s);return isNaN(d)?'':`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+async function importCalendar(){if(!(hasScope(S_CAL_R)||hasScope(S_CAL_W)))return;
+  const p=await gapi('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+new URLSearchParams({timeMin:addDays(today(),-31).toISOString(),timeMax:addDays(today(),90).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'}));
+  const seen=new Set(store.get('lam-calseen',[]));const now=new Date();const added=[];
+  for(const ev of p.items||[]){if(!ev.id||seen.has(ev.id))continue;const s=ev.summary||'';
+    if(ev.status==='cancelled'||/^\s*\[check\]/i.test(s))continue;
+    if(/added from lam desk/i.test(ev.description||'')||jobs.some(j=>j.calId===ev.id)){seen.add(ev.id);continue}
+    const client=allClients().find(c=>clientInText(c,s));if(!client)continue;
+    const date=ev.start?.date||iso(new Date(ev.start?.dateTime));seen.add(ev.id);
+    if(!date||jobs.some(j=>sameClient(j.client,client)&&j.date===date))continue;
+    const shift=sameClient(client,'The Cricketers');const start=ev.start?.dateTime?hhmm(ev.start.dateTime):'',end=ev.end?.dateTime?hhmm(ev.end.dateTime):'';
+    let title=s;clientTokens(client).forEach(k=>title=title.replace(new RegExp('\\b(the\\s+)?'+reEsc(k).replace(/ /g,'\\s+')+'\\b','ig'),''));
+    title=title.replace(/[£$]\s?[\d,.]+/g,'').replace(/^[\s–\-:|·,]+|[\s–\-:|·,]+$/g,'').replace(/\s{2,}/g,' ');
+    const j={id:'cal-'+ev.id.slice(0,40),date,client,title:'',loc:ev.location||'',fee:0,cur:'GBP',due:'',calId:ev.id,src:'calendar'};
+    if(shift){j.kind='shift';if(start&&end){j.start=start;j.end=end;j.hours=hoursBetween(start,end);j.fee=r2(j.hours*CR_RATE)}j.title=start&&end?`Bar shift ${t12(start)}–${t12(end)}`:(title||'Bar shift')}
+    else{j.title=title||`${client} work day`;if(start&&end){j.start=start;j.end=end}}
+    const money_=/£\s?([\d,]+(?:\.\d{1,2})?)/.exec(s+' '+(ev.description||'')),usd=/(?:US)?\$\s?([\d,]+(?:\.\d{1,2})?)/.exec(s+' '+(ev.description||''));
+    if(money_)j.fee=+money_[1].replace(/,/g,'');else if(usd){j.fee=+usd[1].replace(/,/g,'');j.cur='USD'}
+    j.stage=(jobEnd(j)||Infinity)<=now?'Shot':'Booked';added.push(j)}
+  store.set('lam-calseen',[...seen].slice(-800));
+  if(added.length){undoState=snap();jobs.push(...added);saveAll();toast(added.length===1?`Added ${added[0].title} from your calendar`:`Added ${added.length} bookings from your calendar`,true)}}
+
+function msgFilenames(part,out=[]){if(!part)return out;if(part.filename)out.push(part.filename);(part.parts||[]).forEach(x=>msgFilenames(x,out));return out}
+async function importSheetInvoices(){
+  const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?'+new URLSearchParams({q:'subject:"Invoice LAM" filename:pdf in:anywhere newer_than:120d',maxResults:'30'}));
+  const invs=store.get('lam-invoices',[]);const known=new Set([...invs.map(i=>i.no),...jobs.map(j=>j.inv),...expenses.map(x=>x.inv)].filter(Boolean));const notes=[];let ch=false;
+  for(const m of r.messages||[]){let names=[];try{const x=await gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=full&fields=payload(filename,parts(filename,parts(filename,parts(filename))))`);names=msgFilenames(x.payload)}catch(e){continue}
+    for(const f of names){const k=/^(LAM-(\d{3,})-(\d{4})(\d{2})(\d{2}))\s+(.+)\.pdf$/i.exec(f);if(!k)continue;const no=k[1];gmailInvMax=Math.max(gmailInvMax,+k[2]);if(known.has(no))continue;known.add(no);
+      const client=matchClient(k[6]);const invDate=new Date(+k[3],+k[4]-1,+k[5]),monthEnd=new Date(+k[3],+k[4],0);
+      invs.push({no,client:client||k[6],date:iso(invDate),source:'sheet'});ch=true;if(!client)continue;
+      const js=jobs.filter(j=>sameClient(j.client,client)&&!j.inv&&(j.stage==='Shot'||j.stage==='Booked')&&pd(j.date)<=monthEnd&&pd(j.date)>=addDays(invDate,-92));
+      const xs=expenses.filter(x=>sameClient(x.client,client)&&!x.inv&&pd(x.date)<=invDate&&pd(x.date)>=addDays(invDate,-92));
+      if(!js.length&&!xs.length)continue;if(!notes.length)undoState=snap();
+      js.forEach(j=>{j.stage='Invoiced';j.inv=no;j.due=iso(addDays(invDate,14))});xs.forEach(x=>x.inv=no);notes.push(`${client} (${no})`)}}
+  if(ch)store.set('lam-invoices',invs);
+  if(notes.length){saveAll();toast(`Matched to your month-end invoice: ${notes.join(', ')}`,true)}}
+
+async function spotPayments(){const invs=store.get('lam-invoices',[]);const groups={};
+  jobs.filter(j=>j.stage==='Invoiced'&&j.inv).forEach(j=>{const g=groups[j.inv]||(groups[j.inv]={no:j.inv,client:j.client,sum:0,gbpOnly:true});g.sum+=+j.fee||0;if((j.cur||'GBP')!=='GBP')g.gbpOnly=false});
+  const dismissed=store.get('lam-paydismiss',[]);const found=[];
+  for(const g of Object.values(groups).slice(0,10)){if(dismissed.includes(g.no))continue;const rec=invs.find(i=>i.no===g.no);const total=rec?.total??(g.gbpOnly?r2(g.sum):null);
+    const q=`("${g.no}"${total?` OR "${total.toFixed(2)}"`:''}) (paid OR payment OR remittance OR received OR transfer OR transferred) -from:me newer_than:120d`;
+    try{const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?'+new URLSearchParams({q,maxResults:'3'}));const m=(r.messages||[])[0];if(!m)continue;
+      const x=await gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`);const h=n=>(x.payload?.headers||[]).find(y=>y.name.toLowerCase()===n)?.value||'';
+      found.push({no:g.no,client:g.client,total,subject:h('subject'),from:h('from').replace(/<.*>/,'').replace(/"/g,'').trim(),id:m.id})}catch(e){}}
+  store.set('lam-paysuggest',found);renderAuto()}
+
+let autoBusy=false,autoLast=0;
+async function runAuto(force){autoWorked();if(autoBusy||!gValid()||(!force&&Date.now()-autoLast<10*60e3))return;autoBusy=true;autoLast=Date.now();
+  try{await importCalendar()}catch(e){}
+  if(hasScope(S_MAIL_R)){try{await importSheetInvoices()}catch(e){}try{await spotPayments()}catch(e){}}
+  autoBusy=false;renderAuto()}
+
+const isInvoiceDay=d=>addDays(d,2).getDate()===1;
+const readyClients=()=>clientNames().filter(c=>!/^business$/i.test(c)&&(invJobs(c).length||invExps(c).length));
+function renderAuto(){const el=$('auto');if(!el)return;let h='';const t=today();
+  (store.get('lam-paysuggest',[])).filter(p=>jobs.some(j=>j.inv===p.no&&j.stage==='Invoiced')).forEach(p=>{
+    h+=`<div class="card auto"><div class="rec"><span class="tally" style="background:#2f8a4f"></span>Payment spotted?</div><p><b>${esc(p.no)}</b> · ${esc(p.client)}${p.total?' · '+esc(gbp(p.total)):''}</p><p class="note">Email from ${esc(p.from||'someone')}: “${esc(p.subject||'(no subject)')}” <a href="https://mail.google.com/mail/u/0/#all/${esc(p.id)}" target="_blank" rel="noopener">Open</a></p>
+    <div class="row"><button class="go" type="button" data-paid="${esc(p.no)}">Mark paid</button><button type="button" data-notpaid="${esc(p.no)}">Not yet</button></div></div>`});
+  const rc=readyClients();
+  if(rc.length){const tot={};rc.forEach(c=>{const{tot:x}=invoiceData(c);Object.entries(x).forEach(([k,v])=>add(tot,k,v))});
+    h+=isInvoiceDay(t)
+      ?`<div class="card auto"><div class="rec"><span class="tally"></span>Invoice day</div><p>${rc.length} client${rc.length==1?'':'s'} to invoice (${esc(fmtAll(tot))}). Your daily admin drafts the month-end invoices from your sheet today. Check your Gmail drafts later, or draft them here now.</p>
+        <div class="row"><a class="btn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Gmail drafts</a><button type="button" id="draftAll">Draft all here</button></div><p class="note" id="draftAllNote"></p></div>`
+      :`<div class="card auto"><div class="rec"><span class="tally"></span>Ready to invoice</div><p>${rc.map(esc).join(', ')} · ${esc(fmtAll(tot))} worked and not invoiced yet.</p>
+        <div class="row"><button class="go" type="button" id="draftAll">Draft all</button><a class="btn" href="#jobs" id="reviewInv">Review</a></div><p class="note" id="draftAllNote">Next month-end invoice day: ${esc(fmtD(nextInvoiceDay(t)))}.</p></div>`}
+  el.innerHTML=h}
+window.lamAuto={jobEnd:id=>String(jobEnd(jobs.find(j=>j.id===id))),addJob:j=>{jobs.push(j);store.set('lam-jobs',jobs)},runAuto};
+function nextInvoiceDay(t){let d=new Date(t);while(!isInvoiceDay(d))d=addDays(d,1);return d}
+$('auto').addEventListener('click',async e=>{const b=e.target;
+  if(b.dataset.paid){undoState=snap();jobs.forEach(j=>{if(j.inv===b.dataset.paid)j.stage='Paid'});store.set('lam-paysuggest',store.get('lam-paysuggest',[]).filter(p=>p.no!==b.dataset.paid));saveAll();toast(`${b.dataset.paid} marked paid`,true)}
+  else if(b.dataset.notpaid){store.set('lam-paydismiss',[...store.get('lam-paydismiss',[]),b.dataset.notpaid]);store.set('lam-paysuggest',store.get('lam-paysuggest',[]).filter(p=>p.no!==b.dataset.notpaid));renderAuto()}
+  else if(b.id==='reviewInv'){setTimeout(()=>$('invCard').scrollIntoView({behavior:'smooth'}),50)}
+  else if(b.id==='draftAll'){b.disabled=true;const out=[];
+    for(const c of readyClients()){$('iClient').dataset.last='';$('iNo').dataset.auto='1';$('iNo').value='';renderInvoice();$('iClient').value=c;renderInvoice();
+      $('draftAllNote').textContent=`Drafting ${c}…`;const r=await draftInvoice(c);out.push(`<b>${esc(c)}</b>: ${r.ok?'drafted '+esc(r.no):r.msg}`)}
+    renderAuto();const n=$('draftAllNote');if(n)n.innerHTML=out.join('<br>');else toast('Invoices drafted – check Gmail',false);
+    if(!$('draftAllNote')){$('auto').insertAdjacentHTML('afterbegin',`<div class="card auto"><p class="note" style="margin:0">${out.join('<br>')} <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a></p></div>`)}}});
+
 /* ---------- Tabs & start ---------- */
-function renderAll(){renderJobs();renderHero();renderPeriod();renderExpenses();renderInvoice();$('clientList').innerHTML=[...new Set(['The Cricketers','Business',...clientNames()])].map(c=>`<option value="${esc(c)}">`).join('')}
+function renderAll(){renderJobs();renderHero();renderPeriod();renderExpenses();renderInvoice();renderAuto();$('clientList').innerHTML=[...new Set(['The Cricketers','Business',...clientNames()])].map(c=>`<option value="${esc(c)}">`).join('')}
 const TABS=['today','jobs','inbox','assistant','more'];let loadedMail=false;
 function setTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'today';
   TABS.forEach(x=>$('v-'+x).classList.toggle('on',x===t));
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);if(t==='inbox'&&!loadedMail){loadedMail=true;loadMail()}if(t==='more')renderSettings()}
 addEventListener('hashchange',setTab);setTab();
-$('eDate').value=iso(new Date());resetForm();renderAll();loadCal();renderDrive();
+$('eDate').value=iso(new Date());resetForm();renderAll();loadCal();renderDrive();runAuto(true);setInterval(()=>runAuto(false),5*60e3);
 if(hasScope(S_DRIVE)&&!store.get('lam-drive',{}).id)driveBackup(false);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();loadCal();if(loadedMail)loadMail()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();loadCal();runAuto(false);if(loadedMail)loadMail()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>
 </body></html>
