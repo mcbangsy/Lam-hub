@@ -63,28 +63,58 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--band);color:#fff;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;justify-content:space-between;z-index:9;max-width:520px;margin:0 auto}
 .toast button{min-height:38px;background:transparent;color:#fff;border-color:#555}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:46px}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.sum .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
+.rcpt{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
+#iPrev{font-size:14px;white-space:pre-wrap}
 </style></head><body>
 <header class="top"><div class="brand"><span class="tally"></span>Live Angle Media</div><small id="dateLine"></small></header>
 <main>
 <section class="view" id="v-today">
   <div class="hero"><div class="vf" id="next"><i></i></div><div class="figs" id="figs"></div></div>
+  <div class="card"><div class="hd"><h2 id="perTitle">This week</h2><div class="seg" id="perSeg" style="padding:0"><button type="button" data-per="week" aria-pressed="true">Week</button><button type="button" data-per="month" aria-pressed="false">Month</button></div></div>
+    <div class="sum" id="perSum" style="margin-top:0"></div><p class="note" id="perNote" style="margin:6px 0 0"></p></div>
   <div class="card"><div class="hd"><h2>Run sheet</h2><small>Next 30 days</small></div><div id="cal" class="state"></div></div>
 </section>
 <section class="view" id="v-jobs">
   <div class="card"><div class="hd"><h2>Jobs &amp; payments</h2><small id="jobCount"></small></div>
     <div class="seg" id="filter"></div><div class="sum" id="sum"></div><div id="jobs"></div></div>
-  <div class="card"><h2 style="font-size:22px;margin-bottom:10px">Add a job</h2>
-    <button type="button" id="quickShift" style="margin-bottom:10px">Quick add: Cricketers shift</button>
+  <div class="card" id="invCard"><h2 style="font-size:22px;margin-bottom:6px">Create an invoice</h2>
+    <p class="note" style="margin:0 0 10px">Gathers worked jobs and expenses not yet invoiced for one client.</p>
+    <div style="display:grid;gap:10px">
+      <label>Client<select id="iClient"></select></label>
+      <div id="iPrev" class="out" style="min-height:0"></div>
+      <div class="form"><label>Send to<input id="iTo" type="email" autocomplete="email" placeholder="client@example.com"></label><label>Invoice number<input id="iNo"></label>
+        <label>Pay within (days)<input id="iDays" type="number" inputmode="numeric" min="0" value="14"></label><label>Invoice date<input id="iDate" type="date"></label></div>
+      <button class="go" id="iDraft" type="button">Save to Gmail drafts &amp; mark invoiced</button>
+      <div class="row"><button id="iCopy" type="button">Copy invoice</button><button id="iMark" type="button">Mark invoiced only</button></div>
+      <p class="note" id="iNote" style="margin:0"></p></div></div>
+  <div class="card" id="jobCard"><div class="hd" style="margin-bottom:6px"><h2 style="font-size:22px" id="formTitle">Add a job</h2><button type="button" id="cancelEdit" hidden style="min-height:38px">Cancel</button></div>
+    <button type="button" id="quickShift" style="margin-bottom:10px;width:100%">Quick add: Cricketers shift</button>
     <form class="form" id="addForm">
-      <label>Date<input id="fDate" type="date" required></label><label>Pay by<input id="fDue" type="date"></label>
-      <label class="full">Client<input id="fClient" required autocomplete="organization"></label>
+      <label>Date<input id="fDate" type="date" required></label><label>Stage<select id="fStage"></select></label>
+      <label>Start<input id="fStart" type="time"></label><label>Finish<input id="fEnd" type="time"></label>
+      <label class="full">Client<input id="fClient" required list="clientList" autocomplete="off"></label>
       <label class="full">Job<input id="fTitle" required></label>
       <label class="full">Location<input id="fLoc"></label>
-      <label>Hours (bar shifts)<input id="fHours" type="number" inputmode="decimal" min="0" step="0.25"></label><label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
-      <label class="full">Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
-      <label class="full">Stage<select id="fStage"></select></label>
-      <button class="go full" type="submit">Add job</button>
-    </form></div>
+      <label>Hours<input id="fHours" type="number" inputmode="decimal" min="0" step="0.25"></label>
+      <label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
+      <label>Pay by<input id="fDue" type="date"></label>
+      <label class="full chk"><input id="fCal" type="checkbox"> Add to Google Calendar</label>
+      <button class="go full" type="submit" id="fSubmit">Add job</button>
+    </form><p class="note" id="fNote" style="margin:8px 0 0"></p></div>
+  <div class="card"><div class="hd"><h2 style="font-size:22px">Expenses &amp; mileage</h2><small id="expCount"></small></div>
+    <div id="exps"></div>
+    <form class="form" id="expForm" style="margin-top:12px">
+      <label>Date<input id="eDate" type="date" required></label><label>Client<input id="eClient" list="clientList" placeholder="or Business" required autocomplete="off"></label>
+      <label class="full">What for<input id="eDesc" placeholder="Parking, fuel, kit hire…" required></label>
+      <label>Miles<input id="eMiles" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>Amount (£)<input id="eAmt" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="full">Receipt photo<input id="eRcpt" type="file" accept="image/*" capture="environment"></label>
+      <button class="go full" type="submit">Add expense</button>
+    </form><p class="note" style="margin:8px 0 0">Mileage is worked out at £0.35 a mile. Expenses for a client go on their next invoice; “Business” costs are never invoiced.</p></div>
+  <datalist id="clientList"></datalist>
 </section>
 <section class="view" id="v-inbox">
   <div class="card"><div class="hd"><h2>Inbox</h2><small>Last 14 days</small></div><div id="mail" class="state"></div></div>
@@ -100,18 +130,22 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 </section>
 <section class="view" id="v-more">
   <div class="card" style="display:grid;gap:12px"><h2>Connections</h2>
-    <div><b>Google Calendar &amp; Gmail</b> <span id="gStatus" class="note"></span></div>
+    <div><b>Google Calendar, Gmail &amp; Drive</b> <span id="gStatus" class="note"></span></div>
     <label>Google OAuth Client ID<input id="gClient" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off"></label>
     <div class="row"><button class="go" id="gConnect" type="button">Connect Google</button><button id="gOut" type="button">Disconnect</button></div>
     <details><summary>How to get a Client ID (10 minutes, free)</summary><ol>
       <li>Go to <a href="https://console.cloud.google.com/">console.cloud.google.com</a> and create a project called “LAM Desk”.</li>
-      <li>APIs &amp; Services → Library: enable <b>Gmail API</b> and <b>Google Calendar API</b>.</li>
+      <li>APIs &amp; Services → Library: enable <b>Gmail API</b>, <b>Google Calendar API</b> and <b>Google Drive API</b>.</li>
       <li>OAuth consent screen: choose External, app name “LAM Desk”, add your own email as a <b>test user</b>.</li>
       <li>Credentials → Create credentials → OAuth client ID → <b>Web application</b>.</li>
       <li>Authorised JavaScript origin: <code id="origin"></code><br>Authorised redirect URI: <code id="redir"></code></li>
       <li>Copy the Client ID into the box above and tap Connect Google.</li></ol>
       <p class="note">Google will warn the app is unverified because it is your private app: tap Continue.</p></details>
-    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <hr class="rule">
+    <div><b>Drive backup</b> <span id="dStatus" class="note"></span></div>
+    <div class="row"><button id="dNow" type="button">Back up now</button><button id="dRestore" type="button">Restore from Drive</button></div>
+    <div id="dFound" class="note"></div>
+    <hr class="rule">
     <div><b>Claude assistant</b> <span id="aStatus" class="note"></span></div>
     <label>Anthropic API key<input id="aKey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
     <div class="row"><button class="go" id="aSave" type="button">Save key</button><button id="aClear" type="button">Remove key</button></div>
@@ -121,9 +155,14 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
       <li>API keys → Create key, copy it into the box above.</li></ol>
       <p class="note">The key stays on this phone only and is sent only to Anthropic.</p></details>
   </div>
-  <div class="card" style="display:grid;gap:10px"><h2>Backup</h2><p class="note" style="margin:0">Jobs are stored on this phone. Save a backup now and then.</p>
+  <div class="card" style="display:grid;gap:12px"><h2>Invoices &amp; tax</h2>
+    <label>Payment details for invoices<textarea id="sFooter" rows="3" placeholder="Bank name, sort code, account number"></textarea></label>
+    <div class="form"><label>Put aside for tax (%)<input id="sTax" type="number" inputmode="decimal" min="0" max="60" step="1"></label>
+      <label class="chk" style="align-self:end"><input id="sPaye" type="checkbox"> Bar pay is taxed through payroll</label></div>
+    <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
+  <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 5 · running totals · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 6 · edit jobs, Drive backup, invoices, calendar, week view, expenses · 8 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -139,116 +178,262 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const STAGES=['Enquiry','Booked','Shot','Invoiced','Paid'];
+const STAGES=['Enquiry','Booked','Shot','Invoiced','Paid'],EARNED=['Shot','Invoiced','Paid'];
+const CR_RATE=12.75,MILE=0.35;
 const pd=s=>{if(!s)return null;if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}const d=new Date(s);return isNaN(d)?null:d};
 const today=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const fmtD=d=>d?d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';
-const money=(n,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||'GBP',minimumFractionDigits:(n||0)%1?2:0,maximumFractionDigits:2}).format(n||0)}catch(e){return (c||'')+' '+(n||0)}};
+const money=(n,c)=>{n=Math.round((n||0)*100)/100;try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||'GBP',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}).format(n)}catch(e){return (c||'')+' '+n}};
+const fmtAll=o=>{const e=Object.entries(o).filter(([,v])=>Math.abs(v)>0.004);return e.length?e.map(([c,v])=>money(v,c)).join(' + '):money(0,'GBP')};
+const add=(o,c,v)=>{o[c]=(o[c]||0)+v};
+const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+(m?':'+String(m).padStart(2,'0'):'')+ap};
+const hoursBetween=(a,b)=>{if(!a||!b)return 0;const[ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);let d=(bh*60+bm)-(ah*60+am);if(d<=0)d+=1440;return d/60};
+const isShift=j=>j.kind==='shift'||/cricketers/i.test(j.client||'');
+const sameClient=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
 const appUrl=location.origin+location.pathname.replace(/index\.html$/,'');
 $('dateLine').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 $('origin').textContent=location.origin;$('redir').textContent=appUrl;
 
 /* ---------- Google sign-in (OAuth redirect, token kept on this phone) ---------- */
-const SCOPES='https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose';
+const S_CAL_R='https://www.googleapis.com/auth/calendar.readonly',S_CAL_W='https://www.googleapis.com/auth/calendar.events',S_MAIL_R='https://www.googleapis.com/auth/gmail.readonly',S_MAIL_C='https://www.googleapis.com/auth/gmail.compose',S_DRIVE='https://www.googleapis.com/auth/drive.file';
+const SCOPES=[S_CAL_R,S_CAL_W,S_MAIL_R,S_MAIL_C,S_DRIVE].join(' ');
 let G=store.get('lam-google',null);
-let pendingTab=null;
 if(location.hash.includes('access_token=')||location.hash.includes('error=')){
   const p=new URLSearchParams(location.hash.slice(1));
-  if(p.get('access_token')&&p.get('state')===sessionStorage.getItem('lam-oauth-state')){G={token:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000-60000};store.set('lam-google',G);store.set('lam-google-linked',true)}
+  if(p.get('access_token')&&p.get('state')===sessionStorage.getItem('lam-oauth-state')){G={token:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000-60000,scope:p.get('scope')||''};store.set('lam-google',G);store.set('lam-google-linked',true)}
   else if(p.get('error')&&p.get('error')!=='interaction_required')sessionStorage.setItem('lam-oauth-err',p.get('error'));
-  pendingTab=sessionStorage.getItem('lam-oauth-tab')||'today';
-  history.replaceState(null,'',location.pathname+'#'+pendingTab);
+  history.replaceState(null,'',location.pathname+'#'+(sessionStorage.getItem('lam-oauth-tab')||'today'));
 }
 const gValid=()=>G&&G.token&&G.exp>Date.now();
-function googleSignIn(silent){const cid=store.get('lam-gclient','');if(!cid){location.hash='#more';$('gClient').focus();return}
+const hasScope=s=>gValid()&&String(G.scope||'').includes(s);
+function googleSignIn(silent){const cid=store.get('lam-gclient','');if(!cid){location.hash='#more';return}
   const st=Math.random().toString(36).slice(2);sessionStorage.setItem('lam-oauth-state',st);sessionStorage.setItem('lam-oauth-tab',(location.hash.slice(1)||'today'));
   if(silent)sessionStorage.setItem('lam-silent-tried','1');
   const q=new URLSearchParams({client_id:cid,redirect_uri:appUrl,response_type:'token',scope:SCOPES,state:st,include_granted_scopes:'true'});if(silent)q.set('prompt','none');
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q}
-// Quietly renew an expired token once per app launch if Google was linked before.
 if(!gValid()&&store.get('lam-google-linked',false)&&store.get('lam-gclient','')&&!sessionStorage.getItem('lam-silent-tried')&&navigator.onLine){googleSignIn(true)}
 async function gapi(url,opt={}){if(!gValid())throw{code:'signin'};
   const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+G.token,...(opt.headers||{})}});
   if(r.status===401){G=null;store.del('lam-google');throw{code:'signin'}}
+  if(r.status===204)return{};
   if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw{code:'http',status:r.status,message:m}}
   return r.json()}
 function needGoogle(el,what){el.className='state';el.innerHTML='';const p=document.createElement('p');p.textContent=store.get('lam-gclient','')?`Sign in to Google to see your ${what}.`:`Connect Google in Settings to see your ${what}.`;const b=document.createElement('button');b.className='go';b.textContent=store.get('lam-gclient','')?'Sign in to Google':'Open Settings';b.onclick=()=>googleSignIn(false);el.append(p,b)}
-function gErr(el,e,what){if(e?.code==='signin')return needGoogle(el,what);el.className='state';el.textContent=!navigator.onLine?'You are offline. Showing nothing new until you reconnect.':(e?.status===403?`Google refused access to your ${what}. Check the API is enabled in your Google Cloud project.`:`Couldn't load your ${what}. Pull down or reopen the app to try again.`)}
+function gErr(el,e,what){if(e?.code==='signin')return needGoogle(el,what);el.className='state';el.textContent=!navigator.onLine?'You are offline. Showing nothing new until you reconnect.':(e?.status===403?`Google refused access to your ${what}. Check the API is enabled in your Google Cloud project.`:`Couldn't load your ${what}. Reopen the app to try again.`)}
+
+/* ---------- Data ---------- */
+let jobs=store.get('lam-jobs',null);
+if(!jobs){jobs=[{id:'msa-arena-open',date:'2026-12-11',client:'My Sports Analysis Ltd',title:'Arena Open livestream – corner/endzone camera, 11–14 Dec',loc:'Brookshire Polo Club, Texas',fee:750,cur:'USD',due:'2026-12-31',stage:'Booked'}];store.set('lam-jobs',jobs)}
+let expenses=store.get('lam-expenses',[]);
+// Cricketers bar shifts from the Jobs & Invoices sheet (Job log). Added once; anything you remove stays removed.
+const SEED=[{"id": "cr-2026-11-29", "date": "2026-11-29", "client": "The Cricketers", "title": "Bar shift 12:30pm–7pm", "loc": "The Cricketers", "fee": 82.88, "cur": "GBP", "due": "", "kind": "shift", "start": "12:30", "end": "19:00", "hours": 6.5}, {"id": "cr-2026-12-01", "date": "2026-12-01", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-04", "date": "2026-12-04", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-05", "date": "2026-12-05", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-06", "date": "2026-12-06", "client": "The Cricketers", "title": "Bar shift 12pm–5pm", "loc": "The Cricketers", "fee": 63.75, "cur": "GBP", "due": "", "kind": "shift", "start": "12:00", "end": "17:00", "hours": 5}, {"id": "cr-2026-12-07", "date": "2026-12-07", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-08", "date": "2026-12-08", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-16", "date": "2026-12-16", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-17", "date": "2026-12-17", "client": "The Cricketers", "title": "Bar shift 6pm–11pm", "loc": "The Cricketers", "fee": 63.75, "cur": "GBP", "due": "", "kind": "shift", "start": "18:00", "end": "23:00", "hours": 5}, {"id": "cr-2026-12-18", "date": "2026-12-18", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}, {"id": "cr-2026-12-19", "date": "2026-12-19", "client": "The Cricketers", "title": "Bar shift 12pm–9pm", "loc": "The Cricketers", "fee": 114.75, "cur": "GBP", "due": "", "kind": "shift", "start": "12:00", "end": "21:00", "hours": 9}, {"id": "cr-2026-12-24", "date": "2026-12-24", "client": "The Cricketers", "title": "Bar shift 3pm–11pm", "loc": "The Cricketers", "fee": 102.0, "cur": "GBP", "due": "", "kind": "shift", "start": "15:00", "end": "23:00", "hours": 8}, {"id": "cr-2026-12-25", "date": "2026-12-25", "client": "The Cricketers", "title": "Bar shift 11:30am–3pm (Christmas Day, double time)", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "11:30", "end": "15:00", "hours": 3.5}, {"id": "cr-2026-12-27", "date": "2026-12-27", "client": "The Cricketers", "title": "Bar shift 3pm–11pm", "loc": "The Cricketers", "fee": 102.0, "cur": "GBP", "due": "", "kind": "shift", "start": "15:00", "end": "23:00", "hours": 8}, {"id": "cr-2026-12-28", "date": "2026-12-28", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift", "start": "16:00", "end": "23:00", "hours": 7}];
+{const done=store.get('lam-seeded',[]);const t0=today();let ch=false;
+ SEED.forEach(s=>{const have=jobs.find(x=>x.id===s.id);
+   if(have){for(const k of ['start','end','hours'])if(have[k]==null){have[k]=s[k];ch=true}if(!have.kind){have.kind='shift';ch=true}return}
+   if(done.includes(s.id))return;jobs.push({...s,stage:pd(s.date)<=t0?'Shot':'Booked'});done.push(s.id);ch=true});
+ if(ch){store.set('lam-jobs',jobs);store.set('lam-seeded',done)}}
+const jobHours=j=>j.hours!=null&&j.hours!==''?+j.hours:(j.start&&j.end?hoursBetween(j.start,j.end):(isShift(j)?(+j.fee||0)/CR_RATE:0));
+let backupT;
+function saveAll(){const ok=store.set('lam-jobs',jobs)&&store.set('lam-expenses',expenses);if(!ok)toast('Phone storage is full – remove some receipt photos',false);renderAll();clearTimeout(backupT);backupT=setTimeout(()=>driveBackup(false),3000)}
+function toast(msg,canUndo){$('toastMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',5000)}
+let undoState=null;const snap=()=>({jobs:JSON.parse(JSON.stringify(jobs)),expenses:JSON.parse(JSON.stringify(expenses))});
+$('undo').onclick=()=>{if(undoState){jobs=undoState.jobs;expenses=undoState.expenses;undoState=null;saveAll()}$('toast').style.display='none'};
+function clientNames(){const set=new Map();[...jobs.map(j=>j.client),...expenses.map(e=>e.client)].forEach(c=>{if(c&&!set.has(c.toLowerCase()))set.set(c.toLowerCase(),c)});return[...set.values()].sort()}
+
+/* ---------- Jobs list ---------- */
+let filt='Open';
+$('fStage').innerHTML=STAGES.map(s=>`<option value="${s}">${s==='Shot'?'Shot / Worked':s}</option>`).join('');
+function renderJobs(){const t=today();
+  const F=['Open','Camera','Cricketers',...STAGES,'All'];$('filter').innerHTML=F.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filt}">${f==='Shot'?'Shot / Worked':f}</button>`).join('');
+  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':filt==='Camera'?!isShift(j):filt==='Cricketers'?isShift(j):j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.start||'').localeCompare(b.start||''));
+  $('jobCount').textContent=`${jobs.filter(j=>j.stage!=='Paid').length} open`;
+  const run={},tot={},paid={},ahead={};rows.forEach(j=>{const c=j.cur||'GBP',f=+j.fee||0;if(EARNED.includes(j.stage)){add(tot,c,f);if(j.stage==='Paid')add(paid,c,f)}else add(ahead,c,f)});
+  const owe={};Object.keys(tot).forEach(c=>owe[c]=tot[c]-(paid[c]||0));
+  $('sum').innerHTML=rows.length?`<div><b>${esc(fmtAll(tot))}</b><span>Total earned</span></div><div><b>${esc(fmtAll(paid))}</b><span>Paid</span></div><div><b>${esc(fmtAll(owe))}</b><span>Still owed</span></div><div><b>${esc(fmtAll(ahead))}</b><span>Booked, not worked yet</span></div>`:'';
+  $('jobs').innerHTML=rows.length?rows.map(j=>{const c=j.cur||'GBP';const earned=EARNED.includes(j.stage);if(earned)add(run,c,+j.fee||0);
+    const runTxt=Object.keys(run).length>1?fmtAll(run):money(run[c]||0,c);const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;const h=jobHours(j);
+    const when=[fmtD(pd(j.date)),j.start&&j.end?t12(j.start)+'–'+t12(j.end):'',h&&isShift(j)?(Math.round(h*100)/100)+' hrs':''].filter(Boolean).join(' · ');
+    return `<div class="job"><div class="row1"><b>${esc(j.title)}</b><span class="amt">${esc(money(j.fee,j.cur))}</span></div>
+    <div class="sub">${esc(when)} · ${esc(j.client)}${j.loc&&!sameClient(j.loc,j.client)?' · '+esc(j.loc):''}</div>
+    <div class="sub">${earned?`Running total <b class="rt">${esc(runTxt)}</b>`:`Not in the running total until marked ${isShift(j)?'Worked':'Shot'}`}</div>
+    <div class="sub ${late?'late':''}">${j.inv?'Invoice '+esc(j.inv)+' · ':''}${j.due?(late?'Overdue – was due ':'Pay by ')+esc(fmtD(pd(j.due))):'No pay-by date'}${j.calId?' · in calendar':''}</div>
+    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-edit="${esc(j.id)}" style="flex:0 0 auto">Edit</button><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>'}
+$('filter').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;renderJobs()}};
+$('jobs').addEventListener('change',e=>{const j=jobs.find(x=>x.id===e.target.dataset.id);if(!j)return;j.stage=e.target.value;if(j.stage==='Invoiced'&&!j.due)j.due=iso(addDays(new Date(),14));saveAll()});
+$('jobs').addEventListener('click',e=>{const del=e.target.dataset.del,ed=e.target.dataset.edit;
+  if(del){undoState=snap();jobs=jobs.filter(j=>j.id!==del);saveAll();toast('Job removed',true)}
+  if(ed)startEdit(ed)});
+
+/* ---------- Add / edit a job ---------- */
+let editId=null;
+function setFormMode(){const on=!!editId;$('formTitle').textContent=on?'Edit job':'Add a job';$('fSubmit').textContent=on?'Save changes':'Add job';$('cancelEdit').hidden=!on;$('quickShift').hidden=on}
+function resetForm(){editId=null;$('addForm').reset();$('fStage').value='Booked';$('fCal').checked=gValid();$('fNote').textContent='';setFormMode()}
+function startEdit(id){const j=jobs.find(x=>x.id===id);if(!j)return;editId=id;
+  $('fDate').value=j.date||'';$('fStage').value=j.stage;$('fStart').value=j.start||'';$('fEnd').value=j.end||'';$('fClient').value=j.client||'';$('fTitle').value=j.title||'';$('fLoc').value=j.loc||'';
+  $('fHours').value=j.hours??'';$('fFee').value=j.fee??'';$('fCur').value=j.cur||'GBP';$('fDue').value=j.due||'';$('fCal').checked=!!j.calId;setFormMode();
+  $('jobCard').scrollIntoView({behavior:'smooth',block:'start'})}
+$('cancelEdit').onclick=resetForm;
+const autoTitle=()=>{if(/cricketers/i.test($('fClient').value)&&(!$('fTitle').value||/^Bar shift/.test($('fTitle').value))&&$('fStart').value&&$('fEnd').value)$('fTitle').value=`Bar shift ${t12($('fStart').value)}–${t12($('fEnd').value)}`};
+const calcFee=src=>{if(src==='time'&&$('fStart').value&&$('fEnd').value)$('fHours').value=Math.round(hoursBetween($('fStart').value,$('fEnd').value)*100)/100;
+  const h=+$('fHours').value;if(h&&/cricketers/i.test($('fClient').value)){$('fFee').value=Math.round(h*CR_RATE*100)/100;$('fCur').value='GBP'}autoTitle()};
+$('fStart').addEventListener('change',()=>calcFee('time'));$('fEnd').addEventListener('change',()=>calcFee('time'));$('fHours').addEventListener('input',()=>calcFee());$('fClient').addEventListener('change',()=>calcFee());
+$('quickShift').onclick=()=>{resetForm();$('fClient').value='The Cricketers';$('fLoc').value='The Cricketers';$('fStart').value='16:00';$('fEnd').value='23:00';$('fCur').value='GBP';$('fStage').value='Booked';calcFee('time');$('fDate').focus()};
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();
+  const v={date:$('fDate').value,stage:$('fStage').value,start:$('fStart').value,end:$('fEnd').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),hours:$('fHours').value===''?null:+$('fHours').value,fee:+$('fFee').value||0,cur:$('fCur').value,due:$('fDue').value};
+  if(/cricketers/i.test(v.client))v.kind='shift';
+  let j;if(editId){j=jobs.find(x=>x.id===editId);if(!j){resetForm();return}Object.assign(j,v)}else{j={id:'j'+Date.now().toString(36),...v};jobs.push(j)}
+  const wantCal=$('fCal').checked,wasEdit=!!editId;saveAll();resetForm();filt=isShift(j)?'Cricketers':'Open';renderJobs();
+  toast(wasEdit?'Changes saved':'Job added',false);
+  if(wantCal)await syncCalendar(j)});
+async function syncCalendar(j){
+  if(!hasScope(S_CAL_W)){$('fNote').textContent=gValid()?'Reconnect Google in Settings to allow adding to your calendar.':'Sign in to Google in Settings to add jobs to your calendar.';return}
+  const ev={summary:isShift(j)?`The Cricketers – ${j.title}`:j.title,location:j.loc||undefined,description:`${j.client}${j.fee?' · '+money(j.fee,j.cur):''}\nAdded from LAM Desk`};
+  if(j.start&&j.end){const endDate=j.end<=j.start?iso(addDays(pd(j.date),1)):j.date;ev.start={dateTime:`${j.date}T${j.start}:00`,timeZone:'Europe/London'};ev.end={dateTime:`${endDate}T${j.end}:00`,timeZone:'Europe/London'}}
+  else{ev.start={date:j.date};ev.end={date:iso(addDays(pd(j.date),1))}}
+  try{const base='https://www.googleapis.com/calendar/v3/calendars/primary/events';
+    const r=j.calId?await gapi(`${base}/${encodeURIComponent(j.calId)}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(ev)}).catch(async x=>{if(x?.status===404||x?.status===410)return gapi(base,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ev)});throw x})
+      :await gapi(base,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ev)});
+    j.calId=r.id;store.set('lam-jobs',jobs);renderJobs();loadCal();$('fNote').textContent='Added to your Google Calendar.'}
+  catch(x){$('fNote').textContent=x?.code==='signin'?'Sign in to Google again, then edit the job to add it.':'Google Calendar did not save it. Edit the job and try again.'}}
+
+/* ---------- Expenses & mileage ---------- */
+function renderExpenses(){const list=[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  const open=expenses.filter(x=>!x.inv&&!/^business$/i.test(x.client));$('expCount').textContent=open.length?`${money(open.reduce((s,x)=>s+(+x.amount||0),0))} to claim`:'';
+  $('exps').innerHTML=list.length?list.slice(0,30).map(x=>`<div class="job"><div class="row1"><b>${esc(x.desc)}</b><span class="amt">${esc(money(x.amount))}</span></div>
+    <div class="sub">${esc(fmtD(pd(x.date)))} · ${esc(x.client)}${x.miles?' · '+esc(x.miles)+' miles':''}${x.receipt?' · receipt':''} · ${/^business$/i.test(x.client)?'business cost':x.inv?'on invoice '+esc(x.inv):'not invoiced yet'}</div>
+    ${x.receipt?`<img class="rcpt" alt="Receipt" src="${esc(x.receipt)}">`:''}
+    <div class="row"><button type="button" data-xdel="${esc(x.id)}" style="flex:0 0 auto">Remove</button></div></div>`).join(''):'<div class="state">No expenses yet.</div>'}
+$('eMiles').addEventListener('input',()=>{const m=+$('eMiles').value;if(m)$('eAmt').value=Math.round(m*MILE*100)/100;if(m&&!$('eDesc').value)$('eDesc').value='Mileage'});
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.6))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+$('expForm').addEventListener('submit',async e=>{e.preventDefault();let receipt=null;const f=$('eRcpt').files[0];if(f){try{receipt=await shrink(f)}catch(x){toast('Could not read that photo',false)}}
+  expenses.push({id:'x'+Date.now().toString(36),date:$('eDate').value,client:$('eClient').value.trim(),desc:$('eDesc').value.trim(),miles:$('eMiles').value?+$('eMiles').value:null,amount:+$('eAmt').value||0,receipt});
+  e.target.reset();$('eDate').value=iso(new Date());saveAll();toast('Expense added',false)});
+$('exps').addEventListener('click',e=>{const id=e.target.dataset.xdel;if(!id)return;undoState=snap();expenses=expenses.filter(x=>x.id!==id);saveAll();toast('Expense removed',true)});
+
+/* ---------- Invoices ---------- */
+const invJobs=c=>jobs.filter(j=>j.stage==='Shot'&&sameClient(j.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
+const invExps=c=>expenses.filter(x=>!x.inv&&sameClient(x.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
+function nextInvNo(){const n=store.get('lam-invno',0)+1;return `LAM-${new Date().getFullYear()}-${String(n).padStart(3,'0')}`}
+function renderInvoice(){const cs=clientNames().filter(c=>!/^business$/i.test(c)&&(invJobs(c).length||invExps(c).length));const cur=$('iClient').value;
+  $('iClient').innerHTML=cs.length?cs.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join(''):'<option value="">Nothing to invoice yet</option>';
+  const c=$('iClient').value;if(!$('iNo').value)$('iNo').value=nextInvNo();if(!$('iDate').value)$('iDate').value=iso(new Date());
+  const em=store.get('lam-emails',{});if(c&&document.activeElement!==$('iTo'))$('iTo').value=em[c.toLowerCase()]||'';
+  ['iDraft','iCopy','iMark'].forEach(b=>$(b).disabled=!c);$('iPrev').textContent=c?invoiceText(c):'Mark jobs as Worked/Shot or add expenses, and they will appear here.'}
+function invoiceData(c){const js=invJobs(c),xs=invExps(c),tot={};js.forEach(j=>add(tot,j.cur||'GBP',+j.fee||0));xs.forEach(x=>add(tot,'GBP',+x.amount||0));return{js,xs,tot}}
+function invoiceText(c){const{js,xs,tot}=invoiceData(c);const dd=pd($('iDate').value)||today();const due=addDays(dd,+$('iDays').value||0);
+  const L=[`Invoice ${$('iNo').value}`,`Date: ${fmtD(dd)} ${dd.getFullYear()}`,`To: ${c}`,`From: Michael Bangs, Live Angle Media`,''];
+  js.forEach(j=>L.push(`${fmtD(pd(j.date))}  ${j.title}${isShift(j)&&jobHours(j)?` (${Math.round(jobHours(j)*100)/100} hrs)`:''}  ${money(j.fee,j.cur)}`));
+  if(xs.length){L.push('','Expenses');xs.forEach(x=>L.push(`${fmtD(pd(x.date))}  ${x.desc}${x.miles?` (${x.miles} miles @ £${MILE.toFixed(2)})`:''}  ${money(x.amount)}`))}
+  L.push('',`Total due: ${fmtAll(tot)}`,`Please pay by ${fmtD(due)} ${due.getFullYear()}.`);const ft=store.get('lam-footer','');if(ft)L.push('',ft);L.push('','Thank you,','Michael Bangs','Live Angle Media');return L.join('\n')}
+function invoiceHtml(c){const{js,xs,tot}=invoiceData(c);const dd=pd($('iDate').value)||today();const due=addDays(dd,+$('iDays').value||0);const td='style="padding:6px 10px;border-bottom:1px solid #ddd"',tr='style="padding:6px 10px;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap"';
+  const row=(d,t,a)=>`<tr><td ${td}>${esc(d)}</td><td ${td}>${esc(t)}</td><td ${tr}>${esc(a)}</td></tr>`;
+  let h=`<div style="font-family:Arial,sans-serif;font-size:14px;color:#14171c"><h2 style="margin:0 0 4px">Invoice ${esc($('iNo').value)}</h2><p style="margin:0 0 14px;color:#555">Date: ${esc(fmtD(dd)+' '+dd.getFullYear())} · To: ${esc(c)}<br>From: Michael Bangs, Live Angle Media</p><table style="border-collapse:collapse;width:100%;max-width:640px"><tr><th align="left" ${td}>Date</th><th align="left" ${td}>Description</th><th ${tr}>Amount</th></tr>`;
+  js.forEach(j=>h+=row(fmtD(pd(j.date)),j.title+(isShift(j)&&jobHours(j)?` (${Math.round(jobHours(j)*100)/100} hrs)`:''),money(j.fee,j.cur)));
+  xs.forEach(x=>h+=row(fmtD(pd(x.date)),'Expense: '+x.desc+(x.miles?` (${x.miles} miles @ £${MILE.toFixed(2)})`:''),money(x.amount)));
+  h+=`<tr><td ${td}></td><td ${td}><b>Total due</b></td><td ${tr}><b>${esc(fmtAll(tot))}</b></td></tr></table><p>Please pay by ${esc(fmtD(due)+' '+due.getFullYear())}.</p>`;
+  const ft=store.get('lam-footer','');if(ft)h+=`<p style="white-space:pre-line">${esc(ft)}</p>`;return h+'<p>Thank you,<br>Michael Bangs<br>Live Angle Media</p></div>'}
+function markInvoiced(c){const no=$('iNo').value.trim(),due=iso(addDays(pd($('iDate').value)||today(),+$('iDays').value||0));const{js,xs}=invoiceData(c);
+  undoState=snap();js.forEach(j=>{j.stage='Invoiced';j.inv=no;j.due=due});xs.forEach(x=>x.inv=no);
+  const m=/-(\d+)$/.exec(no);if(m)store.set('lam-invno',Math.max(store.get('lam-invno',0),+m[1]));$('iNo').value='';saveAll();return js.length+xs.length}
+$('iClient').onchange=renderInvoice;['iDays','iDate','iNo'].forEach(i=>$(i).addEventListener('input',()=>{const c=$('iClient').value;if(c)$('iPrev').textContent=invoiceText(c)}));
+$('iTo').addEventListener('change',()=>{const c=$('iClient').value;if(!c)return;const em=store.get('lam-emails',{});em[c.toLowerCase()]=$('iTo').value.trim();store.set('lam-emails',em)});
+$('iCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('iPrev').textContent);$('iNote').textContent='Invoice copied.'}catch(e){$('iNote').textContent='Copy was blocked. Select the text above and copy it.'}};
+$('iMark').onclick=()=>{const c=$('iClient').value;if(!c)return;const n=markInvoiced(c);$('iNote').textContent=`Marked ${n} item${n==1?'':'s'} as invoiced.`;toast('Marked as invoiced',true)};
+const b64=s=>{const bytes=new TextEncoder().encode(s);let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(bin)};
+const b64u=s=>b64(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const wrap76=s=>s.replace(/(.{76})/g,'$1\r\n');
+$('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;const to=$('iTo').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$('iNote').textContent='Add the client’s email address first.';$('iTo').focus();return}
+  if(!hasScope(S_MAIL_C)){$('iNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google in Settings first, or use Copy invoice.';return}
+  const em=store.get('lam-emails',{});em[c.toLowerCase()]=to;store.set('lam-emails',em);
+  const subj=`Invoice ${$('iNo').value} – Live Angle Media`,B='lamdesk'+Date.now();const{xs}=invoiceData(c);
+  let mime=`To: ${to}\r\nSubject: =?UTF-8?B?${b64(subj)}?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${B}"\r\n\r\n--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(invoiceHtml(c)))}\r\n`;
+  xs.filter(x=>x.receipt&&x.receipt.startsWith('data:image/jpeg;base64,')).forEach((x,i)=>{mime+=`--${B}\r\nContent-Type: image/jpeg; name="receipt-${x.date}-${i+1}.jpg"\r\nContent-Disposition: attachment; filename="receipt-${x.date}-${i+1}.jpg"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(x.receipt.split(',')[1])}\r\n`});
+  mime+=`--${B}--`;
+  $('iDraft').disabled=true;$('iNote').textContent='Saving draft…';
+  try{await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
+    const n=markInvoiced(c);$('iNote').innerHTML=`Draft saved in Gmail and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>`}
+  catch(e){$('iNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}
+  $('iDraft').disabled=false};
+
+/* ---------- Today: hero + week/month ---------- */
+let events=store.get('lam-events-cache',[]);let per='week';
+function renderHero(){const t=today();
+  const up=events.map(e=>({t:e.summary||'Untitled',d:pd(e.start?.date||e.start?.dateTime),loc:e.location})).filter(e=>e.d&&e.d>=t&&!/cricketers|bar shift/i.test(e.t));
+  const ns=jobs.filter(j=>isShift(j)&&j.stage!=='Paid'&&!EARNED.includes(j.stage)&&pd(j.date)>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const shiftLine=ns?`<div class="shiftline">Next bar shift: <b>${esc(fmtD(pd(ns.date)))}</b> · ${esc(ns.start&&ns.end?t12(ns.start)+'–'+t12(ns.end):ns.title.replace(/^Bar shift /,''))}</div>`:'';
+  const jUp=jobs.filter(j=>!isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=t).map(j=>({t:j.title,d:pd(j.date),loc:j.loc,who:j.client})).sort((a,b)=>a.d-b.d);
+  const n=[up[0],jUp[0]].filter(Boolean).sort((a,b)=>a.d-b.d)[0];const v=$('next');
+  if(!n)v.innerHTML='<i></i><div class="rec"><span class="tally"></span>Standby</div><h1>No shoots booked yet</h1><div class="meta">Add a job, or connect your calendar in Settings.</div>';
+  else{const days=Math.round((n.d-t)/864e5);v.innerHTML=`<i></i><div class="rec"><span class="tally"></span>${days<=0?'On air today':'Next shoot'}</div><h1>${esc(n.t)}</h1><div class="meta"><span>${esc(fmtD(n.d))}</span>${n.loc?`<span>${esc(n.loc)}</span>`:''}${n.who?`<span>${esc(n.who)}</span>`:''}</div><div class="cd">${days<=0?'Today':days}${days>0?`<span>day${days==1?'':'s'} to go</span>`:''}</div>`}
+  v.insertAdjacentHTML('beforeend',shiftLine);
+  const owed={};jobs.filter(j=>j.stage==='Shot'||j.stage==='Invoiced').forEach(j=>add(owed,j.cur||'GBP',+j.fee||0));
+  const overdue=jobs.filter(j=>j.stage!=='Paid'&&j.due&&pd(j.due)<t).length;
+  $('figs').innerHTML=`<div class="fig"><b>${esc(fmtAll(owed))}</b><span>Worked, still to be paid</span></div><div class="fig"><b>${overdue}</b><span>Overdue</span></div><div class="fig"><b>${jobs.filter(j=>j.stage!=='Paid').length}</b><span>Open jobs</span></div>`}
+function renderPeriod(){const t=today();let a,b;
+  if(per==='week'){a=addDays(t,-((t.getDay()+6)%7));b=addDays(a,6)}else{a=new Date(t.getFullYear(),t.getMonth(),1);b=new Date(t.getFullYear(),t.getMonth()+1,0)}
+  const inP=s=>{const d=pd(s);return d&&d>=a&&d<=b};const js=jobs.filter(j=>inP(j.date));
+  const earned={},booked={},taxable={};let hrs=0;js.forEach(j=>{const c=j.cur||'GBP',f=+j.fee||0;if(EARNED.includes(j.stage)){add(earned,c,f);if(isShift(j))hrs+=jobHours(j);if(!(isShift(j)&&store.get('lam-paye',false)))add(taxable,c,f)}else if(j.stage==='Booked')add(booked,c,f)});
+  const xp=expenses.filter(x=>inP(x.date)).reduce((s,x)=>s+(+x.amount||0),0);const pct=+store.get('lam-tax',20)||0;const tax={};Object.entries(taxable).forEach(([c,v])=>tax[c]=v*pct/100);
+  $('perTitle').textContent=per==='week'?'This week':'This month';
+  $('perSum').innerHTML=`<div><b>${esc(fmtAll(earned))}</b><span>Earned (worked)</span></div><div><b>${Math.round(hrs*100)/100}</b><span>Bar hours worked</span></div><div><b>${esc(fmtAll(booked))}</b><span>Still booked</span></div><div><b>${esc(money(xp))}</b><span>Expenses</span></div><div class="wide"><b>${esc(fmtAll(tax))}</b><span>Put aside for tax (${pct}%${store.get('lam-paye',false)?', camera work only':''})</span></div>`;
+  $('perNote').textContent=`${fmtD(a)} – ${fmtD(b)}. Tax figure is a rough guide; change the % in Settings.`}
+$('perSeg').onclick=e=>{const p=e.target.dataset.per;if(!p)return;per=p;$('perSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.per===p));renderPeriod()};
 
 /* ---------- Calendar & Gmail ---------- */
-let events=store.get('lam-events-cache',[]);
 async function loadCal(){const el=$('cal');if(!gValid()){renderCal(events,true);if(!events.length)needGoogle(el,'calendar');return}
-  try{const s=new Date(),e=new Date(Date.now()+30*864e5);
-    const p=await gapi('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+new URLSearchParams({timeMin:s.toISOString(),timeMax:e.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'25'}));
+  try{const s=new Date(),e=addDays(s,30);
+    const p=await gapi('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+new URLSearchParams({timeMin:s.toISOString(),timeMax:e.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'40'}));
     events=(p.items||[]).filter(x=>x.status!=='cancelled');store.set('lam-events-cache',events);renderCal(events,false)}catch(e){gErr(el,e,'calendar')}}
 function renderCal(list,stale){const el=$('cal');el.className='';
-  el.innerHTML=list.length?(stale?'<p class="note">Saved copy — sign in to refresh.</p>':'')+'<ul class="list">'+list.map(e=>{const d=pd(e.start?.date||e.start?.dateTime);const t=e.start?.dateTime&&d?d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'All day';const u=typeof e.htmlLink==='string'&&e.htmlLink.startsWith('https://')?e.htmlLink:'';
+  el.innerHTML=list.length?(stale?'<p class="note">Saved copy – sign in to refresh.</p>':'')+'<ul class="list">'+list.map(e=>{const d=pd(e.start?.date||e.start?.dateTime);const t=e.start?.dateTime&&d?d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'All day';const u=typeof e.htmlLink==='string'&&e.htmlLink.startsWith('https://')?e.htmlLink:'';
     return `<li><div class="d">${d?d.getDate():''}<small>${esc(d?d.toLocaleDateString('en-GB',{weekday:'short',month:'short'}):'')}</small></div><div><b>${u?`<a href="${esc(u)}">${esc(e.summary||'Untitled')}</a>`:esc(e.summary||'Untitled')}</b><span>${esc(t)}${e.location?' · '+esc(e.location):''}</span></div></li>`}).join('')+'</ul>':'<div class="state">Nothing in the next 30 days.</div>';renderHero()}
+const decode=s=>{const t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value};
 async function loadMail(){const el=$('mail');if(!gValid())return needGoogle(el,'inbox');el.className='state';el.textContent='Loading your inbox…';
   try{const l=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/threads?'+new URLSearchParams({q:'in:inbox newer_than:14d',maxResults:'12'}));
     const th=l.threads||[];if(!th.length){el.textContent='Inbox clear for the last two weeks.';return}
     const full=await Promise.all(th.map(t=>gapi(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(t.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`).catch(()=>null)));
     el.className='';el.innerHTML='<ul class="list mail">'+th.map((t,i)=>{const msgs=full[i]?.messages||[];const m=msgs[msgs.length-1]||{};const h=n=>(m.payload?.headers||[]).find(x=>x.name.toLowerCase()===n)?.value||'';
       const from=h('from').replace(/<.*>/,'').replace(/"/g,'').trim();const unread=(m.labelIds||[]).includes('UNREAD');
-      return `<li><a href="https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(t.id)}"><b style="${unread?'':'font-weight:500'}">${esc(h('subject')||'(no subject)')}</b><span>${esc(from)} — ${esc(decode(t.snippet))}</span></a></li>`}).join('')+'</ul>'}
+      return `<li><a href="https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(t.id)}"><b style="${unread?'':'font-weight:500'}">${esc(h('subject')||'(no subject)')}</b><span>${esc(from)} – ${esc(decode(t.snippet))}</span></a></li>`}).join('')+'</ul>'}
   catch(e){gErr(el,e,'inbox')}}
-const decode=s=>{const t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value};
 
-/* ---------- Jobs ---------- */
-let jobs=store.get('lam-jobs',null);
-if(!jobs){jobs=[{id:'msa-arena-open',date:'2026-12-11',client:'My Sports Analysis Ltd',title:'Arena Open livestream – corner/endzone camera, 11–14 Dec',loc:'Brookshire Polo Club, Texas',fee:750,cur:'USD',due:'2026-12-31',stage:'Booked'}];store.set('lam-jobs',jobs)}
-// Cricketers bar shifts from the Jobs & Invoices sheet (Job log). Added once; anything you remove stays removed.
-const SEED=[{"id": "cr-2026-11-29", "date": "2026-11-29", "client": "The Cricketers", "title": "Bar shift 12:30pm–7pm", "loc": "The Cricketers", "fee": 82.88, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-01", "date": "2026-12-01", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-04", "date": "2026-12-04", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-05", "date": "2026-12-05", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-06", "date": "2026-12-06", "client": "The Cricketers", "title": "Bar shift 12pm–5pm", "loc": "The Cricketers", "fee": 63.75, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-07", "date": "2026-12-07", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-08", "date": "2026-12-08", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-16", "date": "2026-12-16", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-17", "date": "2026-12-17", "client": "The Cricketers", "title": "Bar shift 6pm–11pm", "loc": "The Cricketers", "fee": 63.75, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-18", "date": "2026-12-18", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-19", "date": "2026-12-19", "client": "The Cricketers", "title": "Bar shift 12pm–9pm", "loc": "The Cricketers", "fee": 114.75, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-24", "date": "2026-12-24", "client": "The Cricketers", "title": "Bar shift 3pm–11pm", "loc": "The Cricketers", "fee": 102.0, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-25", "date": "2026-12-25", "client": "The Cricketers", "title": "Bar shift 11:30am–3pm (Christmas Day, double time)", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-27", "date": "2026-12-27", "client": "The Cricketers", "title": "Bar shift 3pm–11pm", "loc": "The Cricketers", "fee": 102.0, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-28", "date": "2026-12-28", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}];
-{const done=store.get('lam-seeded',[]);const t0=today();let added=0;
- SEED.forEach(j=>{if(done.includes(j.id)||jobs.some(x=>x.id===j.id))return;jobs.push({...j,stage:pd(j.date)<=t0?'Shot':'Booked'});done.push(j.id);added++});
- if(added){store.set('lam-jobs',jobs);store.set('lam-seeded',done)}}
-const isShift=j=>j.kind==='shift'||/cricketers/i.test(j.client||'');
-let filt='Open';
-$('fStage').innerHTML=STAGES.map(s=>`<option${s==='Booked'?' selected':''}>${s}</option>`).join('');
-function saveJobs(){if(!store.set('lam-jobs',jobs))toast('Could not save on this phone',false);renderJobs()}
-function renderJobs(){const t=today();
-  const F=['Open','Camera','Cricketers',...STAGES,'All'];$('filter').innerHTML=F.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('');
-  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':filt==='Camera'?!isShift(j):filt==='Cricketers'?isShift(j):j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  $('jobCount').textContent=`${jobs.filter(j=>j.stage!=='Paid').length} open`;
-  const EARNED=['Shot','Invoiced','Paid'];const run={},tot={},paid={},ahead={};rows.forEach(j=>{const c=j.cur||'GBP',f=+j.fee||0;if(EARNED.includes(j.stage)){tot[c]=(tot[c]||0)+f;if(j.stage==='Paid')paid[c]=(paid[c]||0)+f}else ahead[c]=(ahead[c]||0)+f});
-  const fmtAll=o=>Object.keys(o).length?Object.entries(o).map(([c,v])=>money(v,c)).join(' + '):money(0,'GBP');
-  const owe={};Object.keys(tot).forEach(c=>owe[c]=tot[c]-(paid[c]||0));
-  $('sum').innerHTML=rows.length?`<div><b>${esc(fmtAll(tot))}</b><span>Total earned</span></div><div><b>${esc(fmtAll(paid))}</b><span>Paid</span></div><div><b>${esc(fmtAll(owe))}</b><span>Still owed</span></div><div><b>${esc(fmtAll(ahead))}</b><span>Booked, not worked yet</span></div>`:'';
-  $('jobs').innerHTML=rows.length?rows.map(j=>{const c=j.cur||'GBP';const earned=EARNED.includes(j.stage);if(earned)run[c]=(run[c]||0)+(+j.fee||0);const runTxt=!Object.keys(run).length?money(0,c):Object.keys(run).length>1?Object.entries(run).map(([k,v])=>money(v,k)).join(' + '):money(run[c],c);const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;return `<div class="job"><div class="row1"><b>${esc(j.title)}</b><span class="amt">${esc(money(j.fee,j.cur))}</span></div>
-    <div class="sub">${esc(fmtD(pd(j.date)))} · ${esc(j.client)}${j.loc&&j.loc!==j.client?' · '+esc(j.loc):''}</div>
-    <div class="sub">${earned?`Running total <b class="rt">${esc(runTxt)}</b>`:`Not in the running total until marked ${isShift(j)?'Worked':'Shot'}`}</div>
-    <div class="sub ${late?'late':''}">${j.due?(late?'Overdue — was due ':'Pay by ')+esc(fmtD(pd(j.due))):'No pay-by date'}</div>
-    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>';
-  renderHero()}
-$('filter').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;renderJobs()}};
-$('jobs').addEventListener('change',e=>{const j=jobs.find(x=>x.id===e.target.dataset.id);if(j){j.stage=e.target.value;if(j.stage==='Invoiced'&&!j.due){const d=new Date();d.setDate(d.getDate()+14);j.due=d.toISOString().slice(0,10)}saveJobs()}});
-let undoJobs=null;
-$('jobs').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;undoJobs=JSON.parse(JSON.stringify(jobs));jobs=jobs.filter(j=>j.id!==id);saveJobs();toast('Job removed',true)});
-const calcFee=()=>{const h=+$('fHours').value;if(h&&/cricketers/i.test($('fClient').value)){$('fFee').value=(Math.round(h*12.75*100)/100);$('fCur').value='GBP'}};
-$('fHours').addEventListener('input',calcFee);$('fClient').addEventListener('input',calcFee);
-$('quickShift').onclick=()=>{$('fClient').value='The Cricketers';$('fTitle').value='Bar shift 4pm–11pm';$('fLoc').value='The Cricketers';$('fHours').value=7;$('fCur').value='GBP';$('fStage').value='Booked';calcFee();$('fDate').focus()};
-$('addForm').addEventListener('submit',e=>{e.preventDefault();jobs.push({kind:/cricketers/i.test($('fClient').value)?'shift':undefined,id:'j'+Date.now().toString(36),date:$('fDate').value,due:$('fDue').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),fee:+$('fFee').value||0,cur:$('fCur').value,stage:$('fStage').value});e.target.reset();$('fStage').value='Booked';filt='Open';saveJobs();toast('Job added',false)});
-function toast(msg,canUndo){$('toastMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',5000)}
-$('undo').onclick=()=>{if(undoJobs){jobs=undoJobs;undoJobs=null;saveJobs()}$('toast').style.display='none'};
-
-/* ---------- Today hero ---------- */
-function renderHero(){const t=today();
-  const up=events.map(e=>({t:e.summary||'Untitled',d:pd(e.start?.date||e.start?.dateTime),loc:e.location})).filter(e=>e.d&&e.d>=t&&!/cricketers|bar shift/i.test(e.t));
-  const ns=jobs.filter(j=>isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
-  const shiftLine=ns?`<div class="shiftline">Next bar shift: <b>${esc(fmtD(pd(ns.date)))}</b> · ${esc(ns.title.replace(/^Bar shift /,''))}</div>`:'';
-  const jUp=jobs.filter(j=>!isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=t).map(j=>({t:j.title,d:pd(j.date),loc:j.loc,who:j.client})).sort((a,b)=>a.d-b.d);
-  const n=[up[0],jUp[0]].filter(Boolean).sort((a,b)=>a.d-b.d)[0];
-  const v=$('next');
-  if(!n)v.innerHTML='<i></i><div class="rec"><span class="tally"></span>Standby</div><h1>No shoots booked yet</h1><div class="meta">Add a job, or connect your calendar in Settings.</div>';
-  else{const days=Math.round((n.d-t)/864e5);v.innerHTML=`<i></i><div class="rec"><span class="tally"></span>${days<=0?'On air today':'Next shoot'}</div><h1>${esc(n.t)}</h1><div class="meta"><span>${esc(fmtD(n.d))}</span>${n.loc?`<span>${esc(n.loc)}</span>`:''}${n.who?`<span>${esc(n.who)}</span>`:''}</div><div class="cd">${days<=0?'Today':days}${days>0?`<span>day${days==1?'':'s'} to go</span>`:''}</div>`}
-  const owed={};jobs.filter(j=>['Booked','Shot','Invoiced'].includes(j.stage)).forEach(j=>owed[j.cur]=(owed[j.cur]||0)+(+j.fee||0));
-  const owedTxt=Object.keys(owed).length?Object.entries(owed).map(([c,v])=>money(v,c)).join(' + '):money(0,'GBP');
-  const overdue=jobs.filter(j=>j.stage!=='Paid'&&j.due&&pd(j.due)<t).length;
-  $('next').insertAdjacentHTML('beforeend',shiftLine);
-  $('figs').innerHTML=`<div class="fig"><b>${esc(owedTxt)}</b><span>Still to be paid</span></div><div class="fig"><b>${overdue}</b><span>Overdue</span></div><div class="fig"><b>${jobs.filter(j=>j.stage!=='Paid').length}</b><span>Open jobs</span></div>`}
+/* ---------- Drive backup ---------- */
+const BK_NAME='LAM Desk backup.json';
+const backupObj=()=>({app:'lam-desk',v:6,saved:new Date().toISOString(),jobs,expenses,seeded:store.get('lam-seeded',[]),emails:store.get('lam-emails',{}),invno:store.get('lam-invno',0)});
+function applyBackup(d){if(!d||!Array.isArray(d.jobs))throw new Error('bad');undoState=snap();jobs=d.jobs;expenses=Array.isArray(d.expenses)?d.expenses:[];
+  if(Array.isArray(d.seeded))store.set('lam-seeded',d.seeded);if(d.emails)store.set('lam-emails',d.emails);if(d.invno)store.set('lam-invno',Math.max(store.get('lam-invno',0),+d.invno||0))}
+async function findDriveBackup(){const r=await gapi('https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:`name='${BK_NAME}' and trashed=false`,fields:'files(id,modifiedTime)',orderBy:'modifiedTime desc',pageSize:'5'}));return(r.files||[])[0]||null}
+let driveBusy=null,driveAgain=false;
+async function driveBackup(manual){if(driveBusy){driveAgain=true;return driveBusy}driveBusy=driveBackupRun(manual);try{await driveBusy}finally{driveBusy=null}if(driveAgain){driveAgain=false;return driveBackup(false)}}
+async function driveBackupRun(manual){if(!hasScope(S_DRIVE)){if(manual)$('dStatus').textContent=gValid()?'Reconnect Google to allow Drive backup.':'Sign in to Google first.';return}
+  const D=store.get('lam-drive',{});
+  try{if(!D.id){const found=await findDriveBackup();if(found&&!manual){renderDriveFound(found);return}
+      if(found&&manual&&!confirmReplace){renderDriveFound(found);return}
+      const B='lamdesk'+Date.now();const body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:BK_NAME,mimeType:'application/json'})}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(backupObj())}\r\n--${B}--`;
+      const r=await gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'content-type':`multipart/related; boundary=${B}`},body});
+      if(found&&confirmReplace){try{await gapi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(found.id)}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({trashed:true})})}catch(e){}}
+      confirmReplace=false;D.id=r.id}
+    else{await gapi(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(D.id)}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(backupObj())}).catch(e=>{if(e?.status===404){store.set('lam-drive',{});throw{code:'gone'}}throw e})}
+    D.last=new Date().toISOString();store.set('lam-drive',D);$('dFound').textContent='';renderDrive()}
+  catch(e){if(e?.code==='gone')return driveBackupRun(manual);if(manual||e?.code!=='signin')$('dStatus').textContent=e?.code==='signin'?'Sign in to Google again to back up.':e?.status===403?'Drive refused – enable the Google Drive API in your Cloud project.':'Backup did not finish. It will try again.'}}
+let confirmReplace=false;
+function renderDriveFound(f){const el=$('dFound');el.innerHTML='';const p=document.createElement('p');p.style.margin='0 0 8px';p.textContent=`A Drive backup from ${new Date(f.modifiedTime).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})} already exists. Restore it onto this phone, or replace it with what is on this phone?`;
+  const r=document.createElement('button');r.className='go';r.textContent='Restore it';r.onclick=()=>restoreDrive(f.id);
+  const k=document.createElement('button');k.textContent='Replace with this phone';k.onclick=()=>{confirmReplace=true;driveBackup(true)};
+  const row=document.createElement('div');row.className='row';row.append(r,k);el.append(p,row)}
+async function restoreDrive(id){if(!hasScope(S_DRIVE)){$('dStatus').textContent=gValid()?'Reconnect Google to allow Drive backup.':'Sign in to Google first.';return}
+  try{if(!id){const f=await findDriveBackup();if(!f){$('dStatus').textContent='No Drive backup found yet.';return}id=f.id}
+    const d=await gapi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);applyBackup(d);store.set('lam-drive',{id,last:new Date().toISOString()});$('dFound').textContent='';
+    store.set('lam-jobs',jobs);store.set('lam-expenses',expenses);renderAll();toast(`Restored ${jobs.length} jobs from Drive`,true)}
+  catch(e){$('dStatus').textContent=e?.message==='bad'?'That Drive file is not a LAM Desk backup.':'Could not restore from Drive. Try again.'}}
+function renderDrive(){const D=store.get('lam-drive',{});$('dStatus').innerHTML=!gValid()?'Sign in to Google to turn on':!hasScope(S_DRIVE)?'Reconnect Google to turn on':D.last?`<span class="ok">On</span> · last saved ${esc(new Date(D.last).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}`:'On – saves after each change'}
+$('dNow').onclick=()=>driveBackup(true);$('dRestore').onclick=()=>restoreDrive(null);
 
 /* ---------- Claude assistant (your own API key, called from this phone) ---------- */
-const PRESETS=[['Quote','Write a clear, friendly quote email for this job, with a line-item breakdown (day rate, kit, travel) in GBP unless I say otherwise, and payment terms of 14 days:'],['Chase payment','Write a polite but firm payment reminder email for my oldest unpaid job, quoting the amount and due date.'],['Kit list','Make a kit and pre-shoot checklist for my next shoot, grouped by camera, audio, power, rigging, comms and admin.'],['Social caption','Write three short social captions (Instagram, LinkedIn, X) about my next shoot, behind-the-scenes tone, with a few hashtags.'],['Reply to enquiry','Write a reply to a new client enquiry asking for date, venue, number of cameras, delivery format and budget:'],['Week plan','Plan my week day by day from my calendar and open jobs, flagging travel days and invoices to send.']];
+const PRESETS=[['Quote','Write a clear, friendly quote email for this job, with a line-item breakdown (day rate, kit, travel) in GBP unless I say otherwise, and payment terms of 14 days:'],['Chase payment','Write a polite but firm payment reminder email for my oldest unpaid job, quoting the amount and due date.'],['Kit list','Make a kit and pre-shoot checklist for my next shoot, grouped by camera, audio, power, rigging, comms and admin.'],['Social caption','Write three short social captions (Instagram, LinkedIn, X) about my next shoot, behind-the-scenes tone, with a few hashtags.'],['Reply to enquiry','Write a reply to a new client enquiry asking for date, venue, number of cameras, delivery format and budget:'],['Week plan','Plan my week day by day from my calendar, camera jobs and bar shifts, flagging travel days and invoices to send.']];
 $('chips').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p[0]}</button>`).join('');
 $('chips').onclick=e=>{const i=e.target.dataset.p;if(i!=null){$('ask').value=PRESETS[i][1]+' ';$('ask').focus()}};
 let busy=false;
@@ -256,7 +441,7 @@ $('askBtn').onclick=async()=>{const q=$('ask').value.trim();if(!q||busy)return;c
   if(!key){$('out').textContent='Add your Anthropic API key in Settings to use the assistant.';return}
   if(!navigator.onLine){$('out').textContent='You are offline. Try again when you have signal.';return}
   busy=true;$('askBtn').disabled=true;$('out').textContent='Drafting…';
-  const ctx='You are the assistant inside the work app of Live Angle Media, a UK freelance camera operator and live-production business (racecourses, sports livestreams, events). The owner signs off as Michael, Live Angle Media. He also works paid bar shifts at The Cricketers pub (£12.75/hr, Christmas Day double time); those jobs have kind "shift" and are not camera work. Today is '+new Date().toDateString()+'.\nJobs: '+JSON.stringify(jobs)+'\nCalendar, next 30 days: '+JSON.stringify(events.slice(0,15).map(e=>({title:e.summary,start:e.start,location:e.location})))+'\nWrite in British English. Plain text only, no markdown. If you write an email, put "Subject: ..." on the first line, then the body.';
+  const ctx='You are the assistant inside the work app of Live Angle Media, a UK freelance camera operator and live-production business (racecourses, sports livestreams, events). The owner signs off as Michael, Live Angle Media. He also works paid bar shifts at The Cricketers pub (£12.75/hr, Christmas Day double time); those jobs have kind "shift" and are not camera work. Stage "Shot" means worked. Today is '+new Date().toDateString()+'.\nJobs: '+JSON.stringify(jobs.map(({calId,...j})=>j))+'\nExpenses: '+JSON.stringify(expenses.map(({receipt,...x})=>x))+'\nCalendar, next 30 days: '+JSON.stringify(events.slice(0,15).map(e=>({title:e.summary,start:e.start,location:e.location})))+'\nWrite in British English. Plain text only, no markdown. If you write an email, put "Subject: ..." on the first line, then the body.';
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},fallbacks:'default',system:ctx,messages:[{role:'user',content:q}]})});
     const j=await r.json().catch(()=>({}));
@@ -267,40 +452,44 @@ $('askBtn').onclick=async()=>{const q=$('ask').value.trim();if(!q||busy)return;c
   catch(e){$('out').textContent='Could not reach Claude. Check your connection and try again.'}
   finally{busy=false;$('askBtn').disabled=false}};
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('out').textContent);$('copyBtn').textContent='Copied'}catch(e){$('copyBtn').textContent='Select and copy'}setTimeout(()=>$('copyBtn').textContent='Copy',1500)};
-const b64u=s=>{const bytes=new TextEncoder().encode(s);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 $('draftBtn').onclick=async()=>{const to=$('to').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$('draftNote').textContent='Add a recipient email first.';return}
-  if(!gValid()){$('draftNote').textContent='Sign in to Google first (Settings).';return}
+  if(!hasScope(S_MAIL_C)){$('draftNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google first (Settings).';return}
   const body=$('out').textContent.replace(/^Subject:.*\n+/m,'');const subj=$('subj').value.trim();
-  const mime=`To: ${to}\r\nSubject: =?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(subj)))}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n${body}`;
+  const mime=`To: ${to}\r\nSubject: =?UTF-8?B?${b64(subj)}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(body))}`;
   $('draftBtn').disabled=true;$('draftNote').textContent='Saving draft…';
   try{await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});$('draftNote').innerHTML='Draft saved in Gmail. Nothing has been sent. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>'}
   catch(e){$('draftNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':'Gmail may not have saved it. Check your drafts before trying again.'}
   $('draftBtn').disabled=false};
 
 /* ---------- Settings ---------- */
-function renderSettings(){$('gClient').value=store.get('lam-gclient','');$('gStatus').innerHTML=gValid()?'<span class="ok">Connected</span>':(store.get('lam-google-linked',false)?'Signed out — tap Connect to renew':'Not connected');
+function renderSettings(){$('gClient').value=store.get('lam-gclient','');
+  $('gStatus').innerHTML=gValid()?(hasScope(S_DRIVE)&&hasScope(S_CAL_W)?'<span class="ok">Connected</span>':'Connected – tap Connect Google once more to allow Drive backup and adding to your calendar'):(store.get('lam-google-linked',false)?'Signed out – tap Connect to renew':'Not connected');
   const err=sessionStorage.getItem('lam-oauth-err');if(err){$('gStatus').textContent='Google sign-in failed: '+err;sessionStorage.removeItem('lam-oauth-err')}
-  $('aStatus').innerHTML=store.get('lam-akey','')?'<span class="ok">Key saved</span>':'No key yet'}
+  $('aStatus').innerHTML=store.get('lam-akey','')?'<span class="ok">Key saved</span>':'No key yet';
+  $('sFooter').value=store.get('lam-footer','');$('sTax').value=store.get('lam-tax',20);$('sPaye').checked=store.get('lam-paye',false);renderDrive()}
 $('gConnect').onclick=()=>{const v=$('gClient').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('gStatus').textContent='That does not look like a Google Client ID.';return}store.set('lam-gclient',v);googleSignIn(false)};
 $('gOut').onclick=()=>{G=null;store.del('lam-google');store.del('lam-google-linked');store.del('lam-events-cache');events=[];renderSettings();loadCal();loadMail()};
 $('aSave').onclick=()=>{const v=$('aKey').value.trim();if(!v.startsWith('sk-ant-')){$('aStatus').textContent='Keys start with sk-ant-';return}store.set('lam-akey',v);$('aKey').value='';renderSettings()};
 $('aClear').onclick=()=>{store.del('lam-akey');renderSettings()};
-const backup=()=>JSON.stringify({app:'lam-desk',saved:new Date().toISOString(),jobs},null,1);
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='lam-jobs-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent='Backup saved to your downloads.'};
+$('sSave').onclick=()=>{store.set('lam-footer',$('sFooter').value.trim());store.set('lam-tax',Math.max(0,Math.min(60,+$('sTax').value||0)));store.set('lam-paye',$('sPaye').checked);$('sNote').textContent='Saved.';renderAll()};
+const backup=()=>JSON.stringify(backupObj(),null,1);
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='lam-desk-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();$('bkNote').textContent='Backup saved to your downloads.'};
 $('copyBk').onclick=async()=>{try{await navigator.clipboard.writeText(backup());$('bkNote').textContent='Backup copied. Paste it into a note or email to yourself.'}catch(e){$('bkNote').textContent='Copy was blocked. Use Save backup instead.'}};
-$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.jobs))throw 0;undoJobs=JSON.parse(JSON.stringify(jobs));jobs=d.jobs;saveJobs();$('bkNote').textContent=`Restored ${jobs.length} jobs.`;toast('Backup restored',true)}catch(x){$('bkNote').textContent='That file is not a LAM Desk backup.'}e.target.value=''};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyBackup(JSON.parse(await f.text()));saveAll();$('bkNote').textContent=`Restored ${jobs.length} jobs.`;toast('Backup restored',true)}catch(x){$('bkNote').textContent='That file is not a LAM Desk backup.'}e.target.value=''};
 const TOOLS=[['Jobs & Invoices','The full ledger sheet','K2y124MsD6RSeL7e53m9cx'],['Business templates','Quotes, invoices, terms','WMZFfDG3BPfcw5FDks4HMA'],['EPK','Press kit for clients','3JV7HJKNtPEZYwyMai6Yda'],['Website','Live Angle Media site design','5zKqhDab6ngFnmzLz4ZPQT'],['Towcester camera setup','Camera position procedure','WmxPg2uygny6d9g6kShYpX'],['Logo','Brand mark','1fVcgSYDpfeGMp9h5XtwgX']];
 $('tools').innerHTML=TOOLS.map(t=>`<a href="https://claude.ai/artifact/${t[2]}"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></a>`).join('');
 
-/* ---------- Tabs ---------- */
+/* ---------- Tabs & start ---------- */
+function renderAll(){renderJobs();renderHero();renderPeriod();renderExpenses();renderInvoice();$('clientList').innerHTML=[...new Set(['The Cricketers','Business',...clientNames()])].map(c=>`<option value="${esc(c)}">`).join('')}
 const TABS=['today','jobs','inbox','assistant','more'];let loadedMail=false;
 function setTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'today';
   TABS.forEach(x=>$('v-'+x).classList.toggle('on',x===t));
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);if(t==='inbox'&&!loadedMail){loadedMail=true;loadMail()}if(t==='more')renderSettings()}
 addEventListener('hashchange',setTab);setTab();
-renderJobs();loadCal();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderJobs();loadCal();if(loadedMail)loadMail()}});
+$('eDate').value=iso(new Date());resetForm();renderAll();loadCal();renderDrive();
+if(hasScope(S_DRIVE)&&!store.get('lam-drive',{}).id)driveBackup(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();loadCal();if(loadedMail)loadMail()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>
 </body></html>
