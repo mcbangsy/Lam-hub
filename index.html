@@ -65,7 +65,9 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 .toast button{min-height:38px;background:transparent;color:#fff;border-color:#555}
 .chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:46px}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
 [hidden]{display:none!important}
-#auto{display:grid;gap:12px;margin-bottom:12px}#auto:empty{display:none}.auto p{margin:8px 0}.auto .rec{color:var(--ink)}.auto .row{margin-top:6px}
+#auto,#hub{display:grid;gap:12px;margin-bottom:12px}#auto:empty,#hub:empty{display:none}
+.auto.warn{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}.pill-u{background:var(--red);color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;vertical-align:1px}
+.rep summary{list-style:none;cursor:pointer}.rep summary::-webkit-details-marker{display:none}.rtext{margin-top:10px;font-size:15px;line-height:1.45}.rtext h4{margin:14px 0 4px;font-size:15px;color:var(--ink)}.rtext p{margin:4px 0}.rtext ul{margin:4px 0;padding-left:20px}.rtext a{color:inherit}.auto p{margin:8px 0}.auto .rec{color:var(--ink)}.auto .row{margin-top:6px}
 .sum .wide,.form .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
 .rcpt{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
 .ipv{background:#fff;color:#2b2b2b;border-radius:10px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;font-size:12px}
@@ -81,6 +83,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <main>
 <section class="view" id="v-today">
   <div class="hero"><div class="vf" id="next"><i></i></div><div class="figs" id="figs"></div></div>
+  <div id="hub"></div>
   <div id="auto"></div>
   <div class="card"><div class="hd"><h2 id="perTitle">This week</h2><div class="seg" id="perSeg" style="padding:0"><button type="button" data-per="week" aria-pressed="true">Week</button><button type="button" data-per="month" aria-pressed="false">Month</button></div></div>
     <div class="sum" id="perSum" style="margin-top:0"></div><p class="note" id="perNote" style="margin:6px 0 0"></p></div>
@@ -177,7 +180,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 9 · stays signed in to Google · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 10 · one hub: reports, emails that need you, drafts · 8 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -678,7 +681,7 @@ async function spotPayments(){const invs=store.get('lam-invoices',[]);const grou
 let autoBusy=false,autoLast=0;
 async function runAuto(force){autoWorked();if(autoBusy||!gValid()||(!force&&Date.now()-autoLast<10*60e3))return;autoBusy=true;autoLast=Date.now();
   try{await importCalendar()}catch(e){}
-  if(hasScope(S_MAIL_R)){try{await importSheetInvoices()}catch(e){}try{await spotPayments()}catch(e){}}
+  if(hasScope(S_MAIL_R)){try{await importSheetInvoices()}catch(e){}try{await spotPayments()}catch(e){}try{await loadHub()}catch(e){}}
   autoBusy=false;renderAuto()}
 
 const isInvoiceDay=d=>addDays(d,2).getDate()===1;
@@ -709,8 +712,57 @@ $('auto').addEventListener('click',async e=>{const b=e.target;
     renderAuto();const n=$('draftAllNote');if(n)n.innerHTML=out.join('<br>');else toast('Invoices drafted – check Gmail',false);
     if(!$('draftAllNote')){$('auto').insertAdjacentHTML('afterbegin',`<div class="card auto"><p class="note" style="margin:0">${out.join('<br>')} <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a></p></div>`)}}});
 
+/* ---------- Hub: reports from your Claude tasks, emails that need you, drafts to send, health check ---------- */
+const b64dec=s=>{try{const bin=atob(String(s||'').replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}catch(e){return''}};
+function partText(p,type){if(!p)return'';if(p.mimeType===type&&p.body?.data)return b64dec(p.body.data);for(const x of p.parts||[]){const t=partText(x,type);if(t)return t}return''}
+const htmlToText=h=>{const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));d.querySelectorAll('p,div,li,h1,h2,h3,h4,tr').forEach(e=>e.append('\n'));d.querySelectorAll('li').forEach(e=>e.prepend('• '));return(d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim()};
+const hdrOf=(m,n)=>(m.payload?.headers||[]).find(h=>h.name.toLowerCase()===n)?.value||'';
+function linkify(t){return esc(t).replace(/(https:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener">${/mail\.google\.com/.test(u)?'open email':/drive\.google\.com/.test(u)?'open file':'link'}</a>`)}
+function reportHtml(text){return text.split('\n').map(l=>{const s=l.trim();if(!s)return'';
+  if(/^[A-Z0-9 &'’()–\-\/,.:£]{4,}$/.test(s)&&/[A-Z]{3}/.test(s))return`<h4>${esc(s.charAt(0)+s.slice(1).toLowerCase())}</h4>`;
+  if(/^[-•*]\s/.test(s))return`<li>${linkify(s.replace(/^[-•*]\s+/,''))}</li>`;return`<p>${linkify(s)}</p>`}).join('').replace(/(<li>[\s\S]*?<\/li>)(?!<li>)/g,'$1</ul>').replace(/(?<!<\/li>)<li>/g,'<ul><li>')}
+let hubBusy=false;
+async function loadHub(){if(hubBusy||!hasScope(S_MAIL_R))return;hubBusy=true;const H=store.get('lam-hub',{});
+  try{const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?'+new URLSearchParams({q:'from:me to:me subject:("Daily admin" OR "Weekly summary" OR "Tomorrow") newer_than:7d',maxResults:'8',includeSpamTrash:'false'}));
+    const ms=await Promise.all((r.messages||[]).map(m=>gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=full`).catch(()=>null)));
+    H.reports=ms.filter(Boolean).map(m=>({id:m.id,t:+m.internalDate,subject:hdrOf(m,'subject'),text:(partText(m.payload,'text/plain')||htmlToText(partText(m.payload,'text/html'))).slice(0,12000)})).sort((a,b)=>b.t-a.t);
+  }catch(e){}
+  try{const q='in:inbox (label:priority-1-urgent OR label:priority-2-action)';const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/threads?'+new URLSearchParams({q,maxResults:'10'}));
+    const th=await Promise.all((r.threads||[]).map(t=>gapi(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(t.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`).catch(()=>null)));
+    const L=await labelIds();H.needs=th.filter(Boolean).map(t=>{const ms=t.messages||[];const last=ms[ms.length-1]||{},first=ms[0]||{};const labs=new Set(ms.flatMap(m=>m.labelIds||[]));
+      return{id:t.id,urgent:labs.has(L['priority/1 urgent']),unread:labs.has('UNREAD'),subject:hdrOf(first,'subject')||'(no subject)',from:hdrOf(last,'from').replace(/<.*>/,'').replace(/"/g,'').trim(),t:+last.internalDate||0}}).sort((a,b)=>(b.urgent-a.urgent)||(a.t-b.t))}catch(e){}
+  try{const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts?maxResults=10');
+    const ds=await Promise.all((r.drafts||[]).map(d=>gapi(`https://gmail.googleapis.com/gmail/v1/users/me/drafts/${encodeURIComponent(d.id)}?format=metadata`).catch(()=>null)));
+    H.drafts=ds.filter(Boolean).map(d=>({id:d.message?.id,subject:hdrOf(d.message||{},'subject')||'(no subject)',to:hdrOf(d.message||{},'to').replace(/<.*>/,'').replace(/"/g,'').trim()}));H.draftCount=r.resultSizeEstimate||H.drafts.length}catch(e){}
+  H.at=Date.now();store.set('lam-hub',H);hubBusy=false;renderHub()}
+let labelCache=null;async function labelIds(){if(labelCache)return labelCache;const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/labels');labelCache={};(r.labels||[]).forEach(l=>labelCache[l.name.toLowerCase()]=l.id);return labelCache}
+const londonNow=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());const g=k=>+p.find(x=>x.type===k).value;return{h:g('hour'),m:g('minute')}};
+function adminHealth(reports){const admin=reports.filter(r=>/^(daily admin|weekly summary)/i.test(r.subject));const last=admin[0]?.t||0;
+  const {h,m}=londonNow();const mins=h*60+m;const runs=[8*60+28,12*60+28,17*60+28];const due=runs.filter(x=>mins>=x+60);
+  const minsAgo=due.length?mins-due[due.length-1]:mins+(24*60-(17*60+28));const expected=Date.now()-minsAgo*60e3;
+  return{ok:last>=expected-15*60e3,last}}
+function renderHub(){const el=$('hub');if(!el)return;const H=store.get('lam-hub',{});if(!hasScope(S_MAIL_R)&&!H.at){el.innerHTML='';return}
+  const reports=H.reports||[];let h='';const ago=t=>{const m=Math.round((Date.now()-t)/60e3);return m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+  const hl=adminHealth(reports);
+  if(H.at&&!hl.ok)h+=`<div class="card auto warn"><div class="rec"><span class="tally"></span>Your daily admin hasn’t reported</div><p class="note">${hl.last?`Last report ${esc(ago(hl.last))}.`:'No report in the last week.'} It runs at 8:28, 12:28 and 5:28. Ask Claude to check the “daily admin” scheduled task.</p></div>`;
+  const tm=reports.find(r=>/^tomorrow/i.test(r.subject)&&Date.now()-r.t<20*3600e3);
+  if(tm)h+=`<details class="card auto rep" open><summary><div class="rec"><span class="tally"></span>${esc(tm.subject)}</div></summary><div class="rtext">${reportHtml(tm.text)}</div></details>`;
+  const needs=H.needs||[];
+  if(needs.length)h+=`<div class="card auto"><div class="hd"><h2 style="font-size:20px">Emails that need you</h2><small>${needs.length}</small></div><ul class="list mail">${needs.slice(0,6).map(n=>`<li><a href="https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(n.id)}" target="_blank" rel="noopener"><b style="${n.unread?'':'font-weight:500'}">${n.urgent?'<span class="pill-u">Urgent</span> ':''}${esc(n.subject)}</b><span>${esc(n.from)} · ${esc(ago(n.t))}</span></a></li>`).join('')}</ul></div>`;
+  const ds=H.drafts||[];
+  if(ds.length)h+=`<div class="card auto"><div class="hd"><h2 style="font-size:20px">Drafts to check &amp; send</h2><small>${H.draftCount||ds.length}</small></div><ul class="list mail">${ds.slice(0,6).map(d=>`<li><a href="https://mail.google.com/mail/u/0/#drafts?compose=${encodeURIComponent(d.id||'')}" target="_blank" rel="noopener"><b>${esc(d.subject)}</b><span>To ${esc(d.to||'—')}</span></a></li>`).join('')}</ul></div>`;
+  const rep=reports.find(r=>/^(daily admin|weekly summary)/i.test(r.subject));
+  if(rep){const older=reports.filter(r=>r!==rep&&r!==tm).slice(0,4);
+    h+=`<details class="card auto rep"><summary><div class="rec"><span class="tally" style="background:#2f8a4f"></span>Latest report · ${esc(ago(rep.t))}</div><p class="note" style="margin:6px 0 0">${esc(rep.subject)} – tap to read</p></summary><div class="rtext">${reportHtml(rep.text)}</div>
+      ${older.length?`<p class="note">Earlier: ${older.map(o=>`<a href="#" data-rep="${esc(o.id)}">${esc(o.subject)}</a>`).join(' · ')}</p><div id="repOld"></div>`:''}</details>`}
+  if(H.at)h+=`<p class="note" style="text-align:center;margin:0">Updated ${esc(ago(H.at))} · <a href="#" id="hubRefresh">refresh</a></p>`;
+  el.innerHTML=h}
+$('hub').addEventListener('click',e=>{const t=e.target;
+  if(t.id==='hubRefresh'){e.preventDefault();loadHub();t.textContent='refreshing…'}
+  else if(t.dataset.rep){e.preventDefault();const r=(store.get('lam-hub',{}).reports||[]).find(x=>x.id===t.dataset.rep);if(r)$('repOld').innerHTML=`<h3 style="margin:12px 0 4px">${esc(r.subject)}</h3><div class="rtext">${reportHtml(r.text)}</div>`}});
+
 /* ---------- Tabs & start ---------- */
-function renderAll(){renderJobs();renderHero();renderPeriod();renderExpenses();renderInvoice();renderAuto();$('clientList').innerHTML=[...new Set(['The Cricketers','Business',...clientNames()])].map(c=>`<option value="${esc(c)}">`).join('')}
+function renderAll(){renderJobs();renderHero();renderPeriod();renderExpenses();renderInvoice();renderAuto();renderHub();$('clientList').innerHTML=[...new Set(['The Cricketers','Business',...clientNames()])].map(c=>`<option value="${esc(c)}">`).join('')}
 const TABS=['today','jobs','inbox','assistant','more'];let loadedMail=false;
 function setTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'today';
   TABS.forEach(x=>$('v-'+x).classList.toggle('on',x===t));
