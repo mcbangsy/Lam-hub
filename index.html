@@ -26,6 +26,7 @@ main{max-width:720px;margin:0 auto;padding:16px}
 .rec{display:flex;gap:8px;align-items:center;font:600 14px Barlow;color:#d6d9de}.rec .tally{animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.rec .tally{animation:none}}
 .vf h1{font-size:clamp(30px,8vw,44px)}.vf .meta{color:#c9ccd2;display:grid;gap:2px}
+.shiftline{border-top:1px solid #3a414c;padding-top:10px;color:#c9ccd2;font-size:15px}.shiftline b{color:#fff}
 .cd{font:700 64px/1 "Barlow Condensed";color:#fff}.cd span{font-size:20px;color:#b8bcc3;margin-left:6px}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
 .fig{border-top:3px solid #3a414c;padding-top:8px}.fig:first-child{border-color:var(--red)}
@@ -72,13 +73,14 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <div class="card"><div class="hd"><h2>Jobs &amp; payments</h2><small id="jobCount"></small></div>
     <div class="seg" id="filter"></div><div id="jobs"></div></div>
   <div class="card"><h2 style="font-size:22px;margin-bottom:10px">Add a job</h2>
+    <button type="button" id="quickShift" style="margin-bottom:10px">Quick add: Cricketers shift</button>
     <form class="form" id="addForm">
       <label>Date<input id="fDate" type="date" required></label><label>Pay by<input id="fDue" type="date"></label>
       <label class="full">Client<input id="fClient" required autocomplete="organization"></label>
       <label class="full">Job<input id="fTitle" required></label>
       <label class="full">Location<input id="fLoc"></label>
-      <label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
-      <label>Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
+      <label>Hours (bar shifts)<input id="fHours" type="number" inputmode="decimal" min="0" step="0.25"></label><label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="full">Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
       <label class="full">Stage<select id="fStage"></select></label>
       <button class="go full" type="submit">Add job</button>
     </form></div>
@@ -139,7 +141,7 @@ const STAGES=['Enquiry','Booked','Shot','Invoiced','Paid'];
 const pd=s=>{if(!s)return null;if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}const d=new Date(s);return isNaN(d)?null:d};
 const today=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
 const fmtD=d=>d?d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';
-const money=(n,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||'GBP',maximumFractionDigits:0}).format(n||0)}catch(e){return (c||'')+' '+(n||0)}};
+const money=(n,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||'GBP',minimumFractionDigits:(n||0)%1?2:0,maximumFractionDigits:2}).format(n||0)}catch(e){return (c||'')+' '+(n||0)}};
 const appUrl=location.origin+location.pathname.replace(/index\.html$/,'');
 $('dateLine').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 $('origin').textContent=location.origin;$('redir').textContent=appUrl;
@@ -193,30 +195,41 @@ const decode=s=>{const t=document.createElement('textarea');t.innerHTML=String(s
 /* ---------- Jobs ---------- */
 let jobs=store.get('lam-jobs',null);
 if(!jobs){jobs=[{id:'msa-arena-open',date:'2026-12-11',client:'My Sports Analysis Ltd',title:'Arena Open livestream – corner/endzone camera, 11–14 Dec',loc:'Brookshire Polo Club, Texas',fee:750,cur:'USD',due:'2026-12-31',stage:'Booked'}];store.set('lam-jobs',jobs)}
+// Cricketers bar shifts from the Jobs & Invoices sheet (Job log). Added once; anything you remove stays removed.
+const SEED=[{"id": "cr-2026-11-29", "date": "2026-11-29", "client": "The Cricketers", "title": "Bar shift 12:30pm–7pm", "loc": "The Cricketers", "fee": 82.88, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-01", "date": "2026-12-01", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-04", "date": "2026-12-04", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-05", "date": "2026-12-05", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-06", "date": "2026-12-06", "client": "The Cricketers", "title": "Bar shift 12pm–5pm", "loc": "The Cricketers", "fee": 63.75, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-07", "date": "2026-12-07", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-08", "date": "2026-12-08", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-16", "date": "2026-12-16", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-17", "date": "2026-12-17", "client": "The Cricketers", "title": "Bar shift 6pm–11pm", "loc": "The Cricketers", "fee": 63.75, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-18", "date": "2026-12-18", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-19", "date": "2026-12-19", "client": "The Cricketers", "title": "Bar shift 12pm–9pm", "loc": "The Cricketers", "fee": 114.75, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-24", "date": "2026-12-24", "client": "The Cricketers", "title": "Bar shift 3pm–11pm", "loc": "The Cricketers", "fee": 102.0, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-25", "date": "2026-12-25", "client": "The Cricketers", "title": "Bar shift 11:30am–3pm (Christmas Day, double time)", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-27", "date": "2026-12-27", "client": "The Cricketers", "title": "Bar shift 3pm–11pm", "loc": "The Cricketers", "fee": 102.0, "cur": "GBP", "due": "", "kind": "shift"}, {"id": "cr-2026-12-28", "date": "2026-12-28", "client": "The Cricketers", "title": "Bar shift 4pm–11pm", "loc": "The Cricketers", "fee": 89.25, "cur": "GBP", "due": "", "kind": "shift"}];
+{const done=store.get('lam-seeded',[]);const t0=today();let added=0;
+ SEED.forEach(j=>{if(done.includes(j.id)||jobs.some(x=>x.id===j.id))return;jobs.push({...j,stage:pd(j.date)<=t0?'Shot':'Booked'});done.push(j.id);added++});
+ if(added){store.set('lam-jobs',jobs);store.set('lam-seeded',done)}}
+const isShift=j=>j.kind==='shift'||/cricketers/i.test(j.client||'');
 let filt='Open';
 $('fStage').innerHTML=STAGES.map(s=>`<option${s==='Booked'?' selected':''}>${s}</option>`).join('');
 function saveJobs(){if(!store.set('lam-jobs',jobs))toast('Could not save on this phone',false);renderJobs()}
 function renderJobs(){const t=today();
-  const F=['Open',...STAGES,'All'];$('filter').innerHTML=F.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('');
-  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const F=['Open','Camera','Cricketers',...STAGES,'All'];$('filter').innerHTML=F.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('');
+  const rows=jobs.filter(j=>filt==='All'||(filt==='Open'?j.stage!=='Paid':filt==='Camera'?!isShift(j)&&j.stage!=='Paid':filt==='Cricketers'?isShift(j)&&j.stage!=='Paid':j.stage===filt)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   $('jobCount').textContent=`${jobs.filter(j=>j.stage!=='Paid').length} open`;
   $('jobs').innerHTML=rows.length?rows.map(j=>{const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;return `<div class="job"><div class="row1"><b>${esc(j.title)}</b><span class="amt">${esc(money(j.fee,j.cur))}</span></div>
-    <div class="sub">${esc(fmtD(pd(j.date)))} · ${esc(j.client)}${j.loc?' · '+esc(j.loc):''}</div>
+    <div class="sub">${esc(fmtD(pd(j.date)))} · ${esc(j.client)}${j.loc&&j.loc!==j.client?' · '+esc(j.loc):''}</div>
     <div class="sub ${late?'late':''}">${j.due?(late?'Overdue — was due ':'Pay by ')+esc(fmtD(pd(j.due))):'No pay-by date'}</div>
-    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option${s===j.stage?' selected':''}>${s}</option>`).join('')}</select><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>';
+    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>';
   renderHero()}
 $('filter').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;renderJobs()}};
 $('jobs').addEventListener('change',e=>{const j=jobs.find(x=>x.id===e.target.dataset.id);if(j){j.stage=e.target.value;if(j.stage==='Invoiced'&&!j.due){const d=new Date();d.setDate(d.getDate()+14);j.due=d.toISOString().slice(0,10)}saveJobs()}});
 let undoJobs=null;
 $('jobs').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;undoJobs=JSON.parse(JSON.stringify(jobs));jobs=jobs.filter(j=>j.id!==id);saveJobs();toast('Job removed',true)});
-$('addForm').addEventListener('submit',e=>{e.preventDefault();jobs.push({id:'j'+Date.now().toString(36),date:$('fDate').value,due:$('fDue').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),fee:+$('fFee').value||0,cur:$('fCur').value,stage:$('fStage').value});e.target.reset();$('fStage').value='Booked';filt='Open';saveJobs();toast('Job added',false)});
+const calcFee=()=>{const h=+$('fHours').value;if(h&&/cricketers/i.test($('fClient').value)){$('fFee').value=(Math.round(h*12.75*100)/100);$('fCur').value='GBP'}};
+$('fHours').addEventListener('input',calcFee);$('fClient').addEventListener('input',calcFee);
+$('quickShift').onclick=()=>{$('fClient').value='The Cricketers';$('fTitle').value='Bar shift 4pm–11pm';$('fLoc').value='The Cricketers';$('fHours').value=7;$('fCur').value='GBP';$('fStage').value='Booked';calcFee();$('fDate').focus()};
+$('addForm').addEventListener('submit',e=>{e.preventDefault();jobs.push({kind:/cricketers/i.test($('fClient').value)?'shift':undefined,id:'j'+Date.now().toString(36),date:$('fDate').value,due:$('fDue').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),fee:+$('fFee').value||0,cur:$('fCur').value,stage:$('fStage').value});e.target.reset();$('fStage').value='Booked';filt='Open';saveJobs();toast('Job added',false)});
 function toast(msg,canUndo){$('toastMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',5000)}
 $('undo').onclick=()=>{if(undoJobs){jobs=undoJobs;undoJobs=null;saveJobs()}$('toast').style.display='none'};
 
 /* ---------- Today hero ---------- */
 function renderHero(){const t=today();
-  const up=events.map(e=>({t:e.summary||'Untitled',d:pd(e.start?.date||e.start?.dateTime),loc:e.location})).filter(e=>e.d&&e.d>=t);
-  const jUp=jobs.filter(j=>j.stage!=='Paid'&&pd(j.date)>=t).map(j=>({t:j.title,d:pd(j.date),loc:j.loc,who:j.client})).sort((a,b)=>a.d-b.d);
+  const up=events.map(e=>({t:e.summary||'Untitled',d:pd(e.start?.date||e.start?.dateTime),loc:e.location})).filter(e=>e.d&&e.d>=t&&!/cricketers|bar shift/i.test(e.t));
+  const ns=jobs.filter(j=>isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const shiftLine=ns?`<div class="shiftline">Next bar shift: <b>${esc(fmtD(pd(ns.date)))}</b> · ${esc(ns.title.replace(/^Bar shift /,''))}</div>`:'';
+  const jUp=jobs.filter(j=>!isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=t).map(j=>({t:j.title,d:pd(j.date),loc:j.loc,who:j.client})).sort((a,b)=>a.d-b.d);
   const n=[up[0],jUp[0]].filter(Boolean).sort((a,b)=>a.d-b.d)[0];
   const v=$('next');
   if(!n)v.innerHTML='<i></i><div class="rec"><span class="tally"></span>Standby</div><h1>No shoots booked yet</h1><div class="meta">Add a job, or connect your calendar in Settings.</div>';
@@ -224,6 +237,7 @@ function renderHero(){const t=today();
   const owed={};jobs.filter(j=>['Booked','Shot','Invoiced'].includes(j.stage)).forEach(j=>owed[j.cur]=(owed[j.cur]||0)+(+j.fee||0));
   const owedTxt=Object.keys(owed).length?Object.entries(owed).map(([c,v])=>money(v,c)).join(' + '):money(0,'GBP');
   const overdue=jobs.filter(j=>j.stage!=='Paid'&&j.due&&pd(j.due)<t).length;
+  $('next').insertAdjacentHTML('beforeend',shiftLine);
   $('figs').innerHTML=`<div class="fig"><b>${esc(owedTxt)}</b><span>Still to be paid</span></div><div class="fig"><b>${overdue}</b><span>Overdue</span></div><div class="fig"><b>${jobs.filter(j=>j.stage!=='Paid').length}</b><span>Open jobs</span></div>`}
 
 /* ---------- Claude assistant (your own API key, called from this phone) ---------- */
@@ -235,7 +249,7 @@ $('askBtn').onclick=async()=>{const q=$('ask').value.trim();if(!q||busy)return;c
   if(!key){$('out').textContent='Add your Anthropic API key in Settings to use the assistant.';return}
   if(!navigator.onLine){$('out').textContent='You are offline. Try again when you have signal.';return}
   busy=true;$('askBtn').disabled=true;$('out').textContent='Drafting…';
-  const ctx='You are the assistant inside the work app of Live Angle Media, a UK freelance camera operator and live-production business (racecourses, sports livestreams, events). The owner signs off as Michael, Live Angle Media. Today is '+new Date().toDateString()+'.\nJobs: '+JSON.stringify(jobs)+'\nCalendar, next 30 days: '+JSON.stringify(events.slice(0,15).map(e=>({title:e.summary,start:e.start,location:e.location})))+'\nWrite in British English. Plain text only, no markdown. If you write an email, put "Subject: ..." on the first line, then the body.';
+  const ctx='You are the assistant inside the work app of Live Angle Media, a UK freelance camera operator and live-production business (racecourses, sports livestreams, events). The owner signs off as Michael, Live Angle Media. He also works paid bar shifts at The Cricketers pub (£12.75/hr, Christmas Day double time); those jobs have kind "shift" and are not camera work. Today is '+new Date().toDateString()+'.\nJobs: '+JSON.stringify(jobs)+'\nCalendar, next 30 days: '+JSON.stringify(events.slice(0,15).map(e=>({title:e.summary,start:e.start,location:e.location})))+'\nWrite in British English. Plain text only, no markdown. If you write an email, put "Subject: ..." on the first line, then the body.';
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},fallbacks:'default',system:ctx,messages:[{role:'user',content:q}]})});
     const j=await r.json().catch(()=>({}));
