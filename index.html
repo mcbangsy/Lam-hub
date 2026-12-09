@@ -85,7 +85,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <main>
 <section class="view" id="v-today">
   <div class="hero"><div class="vf" id="next"><i></i></div><div class="figs" id="figs"></div></div>
-  <div id="hub"></div>
+  <div id="xNudge"></div><div id="hub"></div>
   <div id="auto"></div>
   <div class="card"><div class="hd"><h2 id="perTitle">This week</h2><div class="seg" id="perSeg" style="padding:0"><button type="button" data-per="week" aria-pressed="true">Week</button><button type="button" data-per="month" aria-pressed="false">Month</button></div></div>
     <div class="sum" id="perSum" style="margin-top:0"></div><p class="note" id="perNote" style="margin:6px 0 0"></p></div>
@@ -127,6 +127,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <section class="view" id="v-expenses">
   <div class="card"><div class="hd"><h2>Expenses</h2><small>sorted for invoices &amp; tax</small></div><div class="sum" id="xSum" style="margin-top:0"></div></div>
   <div class="card" id="xSortCard"><div class="hd"><h2>To sort</h2><small id="xSortN"></small></div><div id="xSort"></div></div>
+  <p class="note" style="margin:0 4px 12px">Receipts, bookings and policies in Gmail appear in To sort by themselves. <a href="#expenses" id="xGmail">Check Gmail now</a></p>
   <div class="card"><div class="hd"><h2>All expenses</h2><button id="xCsv" type="button" style="flex:0 0 auto;min-height:36px">Export for accountant</button></div>
     <div class="chips" id="xFilter"></div><div class="chips" id="xGroup" style="margin-top:8px"></div><div id="exps" style="margin-top:10px"></div></div>
   <div class="card"><div class="hd"><h2>Add an expense</h2><small id="expCount"></small></div>
@@ -182,7 +183,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 13 · Expenses tab: to-sort list, categories, filters, totals, export · 9 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 14 · receipts from Gmail land in Expenses → To sort · 9 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -329,7 +330,7 @@ async function syncCalendar(j){
 /* ---------- Expenses & mileage ---------- */
 /* ---------- Expenses tab: sort, group, filter, export ---------- */
 const CATS=['Mileage','Fuel','Parking & tolls','Travel','Hotel','Food on the road','Kit & hire','Software & subscriptions','Phone & internet','Insurance','Marketing & printing','Training','Other'];
-const CAT_RULES=[[/\bmile|mileage/i,'Mileage'],[/fuel|petrol|diesel|shell|bp\b|esso|texaco|charging|charge point/i,'Fuel'],[/park|ringgo|justpark|toll|congestion|ulez|dart ?charge/i,'Parking & tolls'],[/train|rail|trainline|flight|airline|bus\b|taxi|uber|tube|oyster|coach|ferry|car hire/i,'Travel'],[/hotel|premier inn|travelodge|airbnb|b&b|booking\.com|stay\b/i,'Hotel'],[/food|lunch|dinner|breakfast|coffee|cafe|meal|greggs|mcdonald|subway|tesco meal/i,'Food on the road'],[/kit|hire|camera|lens|drone|battery|batteries|sd card|cable|tripod|gimbal|mic\b|light|v-?mount|cage|filter/i,'Kit & hire'],[/software|subscription|adobe|google workspace|dropbox|squarespace|domain|hosting|app\b|icloud|premiere|davinci|frame\.io/i,'Software & subscriptions'],[/phone|mobile|broadband|internet|sim\b|starlink/i,'Phone & internet'],[/insurance|caa|operator id|flyer id/i,'Insurance'],[/print|vistaprint|business card|flyer|advert|marketing/i,'Marketing & printing'],[/course|training|exam|licen[cs]e/i,'Training']];
+const CAT_RULES=[[/\bmile|mileage/i,'Mileage'],[/fuel|petrol|diesel|\bshell\b|\bbp\b|\besso\b|texaco|charging|charge point/i,'Fuel'],[/park|ringgo|justpark|toll|congestion|ulez|dart ?charge/i,'Parking & tolls'],[/train|rail|trainline|flight|airline|\bbus\b|taxi|uber|tube|oyster|coach|ferry|car hire|car rent|rental|turo|hertz|enterprise|avis|easyjet|ryanair|british airways|virgin atlantic/i,'Travel'],[/hotel|premier inn|travelodge|airbnb|b&b|booking\.com|stay\b/i,'Hotel'],[/food|lunch|dinner|breakfast|coffee|cafe|meal|greggs|mcdonald|subway|tesco meal/i,'Food on the road'],[/jessops|wex|park cameras|\bcvp\b|calumet|b&h|dji|kit|hire|camera|lens|drone|battery|batteries|sd card|cable|tripod|gimbal|mic\b|light|v-?mount|cage|filter/i,'Kit & hire'],[/software|subscription|adobe|google workspace|dropbox|squarespace|domain|hosting|app\b|icloud|premiere|davinci|frame\.io/i,'Software & subscriptions'],[/phone|mobile|broadband|internet|sim\b|starlink/i,'Phone & internet'],[/insurance|insure|greatcover|policy|caa|operator id|flyer id/i,'Insurance'],[/print|vistaprint|business card|flyer|advert|marketing/i,'Marketing & printing'],[/course|training|exam|licen[cs]e/i,'Training']];
 const guessCat=x=>x.miles?'Mileage':(CAT_RULES.find(([r])=>r.test(x.desc||''))||[])[1]||'Other';
 const catOf=x=>x.cat||guessCat(x);
 const xClients=()=>{const all=allClients();return[...all.filter(c=>!all.some(o=>o!==c&&normC(o)===initialsC(c))),'Business']};
@@ -357,11 +358,13 @@ function renderExpenses(){const open=expenses.filter(x=>!x.inv&&x.client&&!isBiz
   const mStart=new Date(new Date().getFullYear(),new Date().getMonth(),1),month=expenses.filter(x=>pd(x.date)>=mStart).reduce((s,x)=>s+(+x.amount||0),0);
   const sortL=expenses.filter(needsSort).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   $('xSum').innerHTML=`<div><b>${esc(money(claim))}</b><span>To claim from clients</span></div><div><b>${esc(money(bizT))}</b><span>Business costs since 6 Apr</span></div><div><b>${esc(money(month))}</b><span>Spent this month</span></div><div><b>${sortL.length}</b><span>To sort</span></div>`;
+  $('xNudge').innerHTML=sortL.length?`<a class="card" href="#expenses" style="display:flex;justify-content:space-between;gap:10px;text-decoration:none;color:inherit"><b>🧾 ${sortL.length} expense${sortL.length>1?'s':''} to sort</b><span class="note">Expenses tab ›</span></a>`:'';
   $('xSortCard').hidden=!sortL.length;$('xSortN').textContent=sortL.length?sortL.length+' need a client, amount or category':'';
   $('xSort').innerHTML=sortL.slice(0,20).map(x=>`<div class="job"><div class="row1"><b>${esc(x.desc||'(no description)')}</b><span class="amt">${+x.amount>0?esc(money(x.amount)):'no amount'}</span></div>
-    <div class="sub">${esc(fmtD(pd(x.date)))}${x.client?' · '+esc(x.client):''} · ${esc(catOf(x))}${x.receipt?' · receipt':''}</div>
+    <div class="sub">${esc(fmtD(pd(x.date)))}${x.client?' · '+esc(x.client):''} · ${esc(catOf(x))}${x.receipt?' · receipt':''}${x.msg?` · <a href="https://mail.google.com/mail/u/0/#all/${esc(x.thread||x.msg)}" target="_blank" rel="noopener">open email</a>`:''}</div>
+    ${x.fx&&!(+x.amount>0)?`<div class="sub warn-t">${esc(x.cur==='USD'?'US$':x.cur==='EUR'?'€':x.cur+' ')}${esc(x.fx.toLocaleString('en-GB',{minimumFractionDigits:2}))} – type what it cost in £ (Sort / edit)</div>`:x.msg&&!(+x.amount>0)?'<div class="sub warn-t">No price in the email – check the attachment and type the £ amount</div>':''}
     ${!x.client?`<div class="chips" style="margin-top:8px">${xClients().map(c=>`<button type="button" data-xq="${esc(x.id)}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:8px"><button type="button" data-xedit="${esc(x.id)}" data-in="s">Sort / edit</button></div><div class="xedit" id="xs-${esc(x.id)}" hidden></div></div>`).join('');
+    <div class="row" style="margin-top:8px"><button type="button" data-xedit="${esc(x.id)}" data-in="s">Sort / edit</button>${x.msg?`<button type="button" data-xnot="${esc(x.id)}">Not an expense</button>`:''}</div><div class="xedit" id="xs-${esc(x.id)}" hidden></div></div>`).join('');
   $('xFilter').innerHTML=X_FILTERS.map(([k,n])=>`<button type="button" data-xfil="${k}" class="${k===xFilter?'on':''}">${n}</button>`).join('');
   $('xGroup').innerHTML=X_GROUPS.map(([k,n])=>`<button type="button" data-xgrp="${k}" class="${k===xGroup?'on':''}">${n}</button>`).join('');
   const list=expenses.filter(x=>xFilter==='all'||(xFilter==='claim'&&x.client&&!isBiz(x)&&!x.inv)||(xFilter==='invoiced'&&x.inv)||(xFilter==='business'&&isBiz(x))||(xFilter==='sort'&&needsSort(x))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -378,7 +381,9 @@ $('v-expenses').addEventListener('click',e=>{const t=e.target,d=t.dataset;
   if(d.xsave){const x=expenses.find(y=>y.id===d.xsave);const box=t.closest('.xedit');if(!x||!box)return;undoState=snap();
     box.querySelectorAll('[data-xf]').forEach(i=>{const f=i.dataset.xf,v=i.value.trim();if(f==='amount')x.amount=+v||0;else if(f==='cat'){if(v!==guessCat(x)||x.cat)x.cat=v}else x[f]=v});
     if(x.inv&&!x.client)x.client='Business';saveAll();toast('Expense saved',true);return}
+  if(d.xnot){undoState=snap();expenses=expenses.filter(x=>x.id!==d.xnot);saveAll();toast('Removed – it won\'t come back',true);return}
   if(d.xdel){undoState=snap();expenses=expenses.filter(x=>x.id!==d.xdel);saveAll();toast('Expense removed',true)}});
+$('xGmail').onclick=async e=>{e.preventDefault();if(!hasScope(S_MAIL_R)){toast('Connect Google in Settings first',false);return}const n=await importReceipts().catch(()=>0);if(!n)toast('No new receipts in Gmail',false)};
 $('xCsv').onclick=()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   const rows=[['Date','Client','Category','Description','Miles','Amount (£)','Invoice','Type'],...[...expenses].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>[x.date,x.client||'',catOf(x),x.desc||'',x.miles||'',(+x.amount||0).toFixed(2),x.inv||'',isBiz(x)?'Business cost':x.client?'Client expense':'Not sorted'])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='lam-expenses-'+iso(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove()};
@@ -763,7 +768,7 @@ async function spotPayments(){const invs=store.get('lam-invoices',[]);const grou
 let autoBusy=false,autoLast=0;
 async function runAuto(force){autoWorked();if(autoBusy||!gValid()||(!force&&Date.now()-autoLast<10*60e3))return;autoBusy=true;autoLast=Date.now();
   try{await importCalendar()}catch(e){}
-  if(hasScope(S_MAIL_R)){try{await importSheetInvoices()}catch(e){}try{await spotPayments()}catch(e){}try{await loadHub()}catch(e){}}
+  if(hasScope(S_MAIL_R)){try{await importSheetInvoices()}catch(e){}try{await spotPayments()}catch(e){}try{await loadHub()}catch(e){}try{await importReceipts()}catch(e){}}
   autoBusy=false;renderAuto()}
 
 const isInvoiceDay=d=>addDays(d,2).getDate()===1;
@@ -823,6 +828,33 @@ function adminHealth(reports){const admin=reports.filter(r=>/^(daily admin|weekl
   const {h,m}=londonNow();const mins=h*60+m;const runs=[8*60+28,12*60+28,17*60+28];const due=runs.filter(x=>mins>=x+60);
   const minsAgo=due.length?mins-due[due.length-1]:mins+(24*60-(17*60+28));const expected=Date.now()-minsAgo*60e3;
   return{ok:last>=expected-15*60e3,last}}
+/* ---------- Receipts from Gmail into Expenses → To sort ---------- */
+const RCPT_Q='newer_than:30d -in:spam -in:trash -category:promotions -category:social -from:me -subject:("Daily admin" OR "Weekly summary" OR "Tomorrow –") (receipt OR "order confirmation" OR "your order" OR "payment received" OR "payment confirmation" OR "you paid" OR "was charged" OR "been charged" OR "trip booked" OR "booking confirmation" OR "your policy" OR "e-ticket" OR "thanks for your purchase" OR "thank you for your purchase" OR "tax invoice")';
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function rcptMerchant(from,text){const fw=[...String(text).slice(0,4000).matchAll(/^\s*\*?From:\*?\s*(.+)$/gim)].map(m=>m[1].trim());const f=fw.length?fw[fw.length-1]:from;
+  const name=(/^"?([^"<]+?)"?\s*</.exec(f)||[])[1]?.trim();const mail=(/<?([^\s<>]+@[^\s<>]+)>?/.exec(f)||[])[1]||'';
+  if(name&&!/@/.test(name)&&!/^(no-?reply|receipts?|orders?|info|hello|support)$/i.test(name))return name;
+  const dom=mail.split('@')[1]||'';const parts=dom.split('.').filter(p=>!/^(mail|email|e|info|news|co|com|uk|net|org|io)$/i.test(p));return cap(parts[parts.length-1]||dom)||'Receipt'}
+function rcptAmount(t){const s=String(t).replace(/\u00a0/g,' ');
+  let m=/(?:grand total|total paid|amount paid|total charged|order total|amount charged|total due|total)[^£$\d\n]{0,30}(?:\n[^£$\d\n]{0,20})?£\s?([\d,]+\.\d{2})/i.exec(s);if(m)return{amount:+m[1].replace(/,/g,''),cur:'GBP'};
+  m=/US\$\s?([\d,]+(?:\.\d{2})?)/.exec(s)||/(?:charged|total|paid)[^$\n]{0,20}\$\s?([\d,]+\.\d{2})/i.exec(s);if(m)return{amount:0,cur:'USD',fx:+m[1].replace(/,/g,'')};
+  m=/€\s?([\d,]+\.\d{2})/.exec(s);if(m)return{amount:0,cur:'EUR',fx:+m[1].replace(/,/g,'')};
+  m=/£\s?([\d,]+\.\d{2})/.exec(s);if(m&&/receipt|paid|charged|payment|total/i.test(s))return{amount:+m[1].replace(/,/g,''),cur:'GBP'};
+  return{amount:0,cur:''}}
+function rcptDesc(merchant,subj){let s=String(subj||'').replace(/^((fwd?|re|fw):\s*)+/i,'').replace(/^your\s+(receipt|order|policy|booking|e-?receipt)(\s+confirmation)?(\s+(from|with|is|at))?\s*/i,'').replace(new RegExp(merchant.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig'),'').replace(/^[\s:–-]+|[\s:–!-]+$/g,'').trim();
+  return(merchant+(s&&s.length>2?' – '+s:'')).replace(/\s+/g,' ').slice(0,70)}
+let rcptBusy=false;
+async function importReceipts(){if(rcptBusy||!hasScope(S_MAIL_R))return 0;rcptBusy=true;let added=0;
+  try{const seen=new Set(store.get('lam-rcptseen',[]));expenses.forEach(x=>x.msg&&seen.add(x.msg));
+    const r=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=25&q='+encodeURIComponent(RCPT_Q));
+    for(const {id} of (r.messages||[])){if(seen.has(id))continue;seen.add(id);
+      try{const m=await gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`);
+        const subj=hdrOf(m,'subject'),from=hdrOf(m,'from');let text=partText(m.payload,'text/plain');if(!text){const h=partText(m.payload,'text/html');text=h?htmlToText(h):m.snippet||''}
+        const merchant=rcptMerchant(from,text),a=rcptAmount(text),dt=new Date(+m.internalDate||Date.now());
+        expenses.push({id:'g'+id,date:iso(dt),client:'',desc:rcptDesc(merchant,subj),miles:null,amount:a.amount,cur:a.cur||undefined,fx:a.fx||undefined,receipt:null,msg:id,thread:m.threadId,src:'gmail'});added++}
+      catch(e){}}
+    store.set('lam-rcptseen',[...seen].slice(-800));if(added){saveAll();toast(`${added} new receipt${added>1?'s':''} from Gmail to sort`,false)}}
+  finally{rcptBusy=false}return added}
 function renderHub(){const el=$('hub');if(!el)return;const H=store.get('lam-hub',{});if(!hasScope(S_MAIL_R)&&!H.at){el.innerHTML='';return}
   const reports=H.reports||[];let h='';const ago=t=>{const m=Math.round((Date.now()-t)/60e3);return m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
   const hl=adminHealth(reports);
