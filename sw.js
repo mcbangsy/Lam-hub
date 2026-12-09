@@ -1,5 +1,5 @@
 // Offline shell: the app's own files are cached; Google and Anthropic calls always go to the network.
-const CACHE = 'lam-desk-v12';
+const CACHE = 'lam-desk-v13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './lam-logo.png', './jspdf.umd.min.js'];
 
 self.addEventListener('install', e => {

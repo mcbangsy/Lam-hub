@@ -57,7 +57,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}details ol{padding-left:20px;margin:6px 0}details li{margin:4px 0}
 code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 .ok{color:#2f8a4f;font-weight:600}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--band);border-top:1px solid #2a2e35;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--band);border-top:1px solid #2a2e35;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom))}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;justify-content:center;color:#9aa0a8;text-decoration:none;font:600 12px Barlow}
 .tabs a[aria-current=page]{color:#fff}.tabs a[aria-current=page] svg{stroke:var(--red)}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -67,6 +67,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 [hidden]{display:none!important}
 #auto,#hub{display:grid;gap:12px;margin-bottom:12px}#auto:empty,#hub:empty{display:none}
 .auto.warn{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}.pill-u{background:var(--red);color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;vertical-align:1px}
+.xg{border-top:1px solid #2a2e35;padding:8px 0}.xg summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:6px 0}.xg summary::-webkit-details-marker{display:none}.xg summary span{color:#9aa0a8}.warn-t{color:var(--red)}
 .wform{display:grid;gap:10px}.chips button.on{border-color:var(--accent,#E5322D);color:var(--accent,#E5322D)}
 .rep summary{list-style:none;cursor:pointer}.rep summary::-webkit-details-marker{display:none}.rtext{margin-top:10px;font-size:15px;line-height:1.45}.rtext h4{margin:14px 0 4px;font-size:15px;color:var(--ink)}.rtext p{margin:4px 0}.rtext ul{margin:4px 0;padding-left:20px}.rtext a{color:inherit}.auto p{margin:8px 0}.auto .rec{color:var(--ink)}.auto .row{margin-top:6px}
 .sum .wide,.form .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
@@ -121,17 +122,22 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
       <label class="full chk"><input id="fCal" type="checkbox"> Add to Google Calendar</label>
       <button class="go full" type="submit" id="fSubmit">Add job</button>
     </form><p class="note" id="fNote" style="margin:8px 0 0"></p></div>
-  <div class="card"><div class="hd"><h2 style="font-size:22px">Expenses &amp; mileage</h2><small id="expCount"></small></div>
-    <div id="exps"></div>
+  <datalist id="clientList"></datalist>
+</section>
+<section class="view" id="v-expenses">
+  <div class="card"><div class="hd"><h2>Expenses</h2><small>sorted for invoices &amp; tax</small></div><div class="sum" id="xSum" style="margin-top:0"></div></div>
+  <div class="card" id="xSortCard"><div class="hd"><h2>To sort</h2><small id="xSortN"></small></div><div id="xSort"></div></div>
+  <div class="card"><div class="hd"><h2>All expenses</h2><button id="xCsv" type="button" style="flex:0 0 auto;min-height:36px">Export for accountant</button></div>
+    <div class="chips" id="xFilter"></div><div class="chips" id="xGroup" style="margin-top:8px"></div><div id="exps" style="margin-top:10px"></div></div>
+  <div class="card"><div class="hd"><h2>Add an expense</h2><small id="expCount"></small></div>
     <form class="form" id="expForm" style="margin-top:12px">
-      <label>Date<input id="eDate" type="date" required></label><label>Client<input id="eClient" list="clientList" placeholder="or Business" required autocomplete="off"></label>
-      <label class="full">What for<input id="eDesc" placeholder="Parking, fuel, kit hire…" required></label>
+      <label>Date<input id="eDate" type="date" required></label><label>Client<input id="eClient" list="clientList" placeholder="or Business – blank to sort later" autocomplete="off"></label>
+      <label class="full">What for<input id="eDesc" placeholder="Parking, fuel, kit hire…"></label>
       <label>Miles<input id="eMiles" type="number" inputmode="decimal" min="0" step="any"></label>
       <label>Amount (£)<input id="eAmt" type="number" inputmode="decimal" min="0" step="any"></label>
       <label class="full">Receipt photo<input id="eRcpt" type="file" accept="image/*" capture="environment"></label>
       <button class="go full" type="submit">Add expense</button>
-    </form><p class="note" style="margin:8px 0 0">Mileage is worked out at £0.35 a mile. Expenses for a client go on their next invoice; “Business” costs are never invoiced.</p></div>
-  <datalist id="clientList"></datalist>
+    </form><p class="note" style="margin:8px 0 0">Mileage is worked out at £0.35 a mile. Expenses for a client go on their next invoice; “Business” costs are never invoiced. In a rush? Just snap the receipt – it waits in “To sort”.</p></div>
 </section>
 <section class="view" id="v-inbox">
   <div class="card"><div class="hd"><h2>Inbox</h2><small>Last 14 days</small></div><div id="mail" class="state"></div></div>
@@ -176,13 +182,14 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 12 · Write it: quotes, chasers, replies, kit lists and week plans made in the app – free · 8 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 13 · Expenses tab: to-sort list, categories, filters, totals, export · 9 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
 <nav class="tabs" aria-label="Sections">
   <a href="#today"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg>Today</a>
   <a href="#jobs"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Jobs</a>
+  <a href="#expenses"><svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Expenses</a>
   <a href="#inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Inbox</a>
   <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Write</a>
   <a href="#more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
@@ -320,18 +327,66 @@ async function syncCalendar(j){
   catch(x){$('fNote').textContent=x?.code==='signin'?'Sign in to Google again, then edit the job to add it.':'Google Calendar did not save it. Edit the job and try again.'}}
 
 /* ---------- Expenses & mileage ---------- */
-function renderExpenses(){const list=[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
-  const open=expenses.filter(x=>!x.inv&&!/^business$/i.test(x.client));$('expCount').textContent=open.length?`${money(open.reduce((s,x)=>s+(+x.amount||0),0))} to claim`:'';
-  $('exps').innerHTML=list.length?list.slice(0,30).map(x=>`<div class="job"><div class="row1"><b>${esc(x.desc)}</b><span class="amt">${esc(money(x.amount))}</span></div>
-    <div class="sub">${esc(fmtD(pd(x.date)))} · ${esc(x.client)}${x.miles?' · '+esc(x.miles)+' miles':''}${x.receipt?' · receipt':''} · ${/^business$/i.test(x.client)?'business cost':x.inv?'on invoice '+esc(x.inv):'not invoiced yet'}</div>
+/* ---------- Expenses tab: sort, group, filter, export ---------- */
+const CATS=['Mileage','Fuel','Parking & tolls','Travel','Hotel','Food on the road','Kit & hire','Software & subscriptions','Phone & internet','Insurance','Marketing & printing','Training','Other'];
+const CAT_RULES=[[/\bmile|mileage/i,'Mileage'],[/fuel|petrol|diesel|shell|bp\b|esso|texaco|charging|charge point/i,'Fuel'],[/park|ringgo|justpark|toll|congestion|ulez|dart ?charge/i,'Parking & tolls'],[/train|rail|trainline|flight|airline|bus\b|taxi|uber|tube|oyster|coach|ferry|car hire/i,'Travel'],[/hotel|premier inn|travelodge|airbnb|b&b|booking\.com|stay\b/i,'Hotel'],[/food|lunch|dinner|breakfast|coffee|cafe|meal|greggs|mcdonald|subway|tesco meal/i,'Food on the road'],[/kit|hire|camera|lens|drone|battery|batteries|sd card|cable|tripod|gimbal|mic\b|light|v-?mount|cage|filter/i,'Kit & hire'],[/software|subscription|adobe|google workspace|dropbox|squarespace|domain|hosting|app\b|icloud|premiere|davinci|frame\.io/i,'Software & subscriptions'],[/phone|mobile|broadband|internet|sim\b|starlink/i,'Phone & internet'],[/insurance|caa|operator id|flyer id/i,'Insurance'],[/print|vistaprint|business card|flyer|advert|marketing/i,'Marketing & printing'],[/course|training|exam|licen[cs]e/i,'Training']];
+const guessCat=x=>x.miles?'Mileage':(CAT_RULES.find(([r])=>r.test(x.desc||''))||[])[1]||'Other';
+const catOf=x=>x.cat||guessCat(x);
+const xClients=()=>{const all=allClients();return[...all.filter(c=>!all.some(o=>o!==c&&normC(o)===initialsC(c))),'Business']};
+const isBiz=x=>/^business$/i.test(x.client||'');
+const needsSort=x=>!x.client||!(+x.amount>0)||(!x.cat&&guessCat(x)==='Other');
+function taxYearStart(d=new Date()){const y=d.getMonth()>3||(d.getMonth()===3&&d.getDate()>=6)?d.getFullYear():d.getFullYear()-1;return new Date(y,3,6)}
+let xFilter='all',xGroup='cat';
+const X_FILTERS=[['all','All'],['claim','To claim'],['invoiced','Invoiced'],['business','Business'],['sort','To sort']];
+const X_GROUPS=[['cat','By category'],['client','By client'],['month','By month']];
+function xRow(x){return`<div class="job"><div class="row1"><b>${esc(x.desc||'(no description)')}</b><span class="amt">${+x.amount>0?esc(money(x.amount)):'<span class="warn-t">no amount</span>'}</span></div>
+    <div class="sub">${esc(fmtD(pd(x.date)))} · ${x.client?esc(x.client):'<b>no client</b>'} · ${esc(catOf(x))}${x.cat?'':' (guessed)'}${x.miles?' · '+esc(x.miles)+' miles':''}${x.receipt?' · receipt':''} · ${isBiz(x)?'business cost':x.inv?'on invoice '+esc(x.inv):x.client?'not invoiced yet':'not claimable until sorted'}</div>
     ${x.receipt?`<img class="rcpt" alt="Receipt" src="${esc(x.receipt)}">`:''}
-    <div class="row"><button type="button" data-xdel="${esc(x.id)}" style="flex:0 0 auto">Remove</button></div></div>`).join(''):'<div class="state">No expenses yet.</div>'}
+    <div class="row"><button type="button" data-xedit="${esc(x.id)}" style="flex:0 0 auto">Sort / edit</button><button type="button" data-xdel="${esc(x.id)}" style="flex:0 0 auto">Remove</button></div><div class="xedit" id="xe-${esc(x.id)}" hidden></div></div>`}
+function xEditor(x){const cl=xClients();
+  return`<div class="form" style="margin-top:10px">
+   <label class="full">Client<select data-xf="client"><option value="">– pick –</option>${cl.map(c=>`<option ${sameClient(c,x.client||'')&&x.client?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+   <label class="full">Category<select data-xf="cat">${CATS.map(c=>`<option ${c===catOf(x)?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+   <label class="full">What for<input data-xf="desc" value="${esc(x.desc||'')}"></label>
+   <label>Date<input data-xf="date" type="date" value="${esc(x.date||'')}"></label>
+   <label>Amount (£)<input data-xf="amount" type="number" inputmode="decimal" step="any" value="${+x.amount||''}"></label>
+   <button class="go full" type="button" data-xsave="${esc(x.id)}">Save</button></div>`}
+function renderExpenses(){const open=expenses.filter(x=>!x.inv&&x.client&&!isBiz(x));const claim=open.reduce((s,x)=>s+(+x.amount||0),0);
+  $('expCount').textContent=claim?`${money(claim)} to claim`:'';
+  const ty=taxYearStart(),biz=expenses.filter(x=>isBiz(x)&&pd(x.date)>=ty),bizT=biz.reduce((s,x)=>s+(+x.amount||0),0);
+  const mStart=new Date(new Date().getFullYear(),new Date().getMonth(),1),month=expenses.filter(x=>pd(x.date)>=mStart).reduce((s,x)=>s+(+x.amount||0),0);
+  const sortL=expenses.filter(needsSort).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  $('xSum').innerHTML=`<div><b>${esc(money(claim))}</b><span>To claim from clients</span></div><div><b>${esc(money(bizT))}</b><span>Business costs since 6 Apr</span></div><div><b>${esc(money(month))}</b><span>Spent this month</span></div><div><b>${sortL.length}</b><span>To sort</span></div>`;
+  $('xSortCard').hidden=!sortL.length;$('xSortN').textContent=sortL.length?sortL.length+' need a client, amount or category':'';
+  $('xSort').innerHTML=sortL.slice(0,20).map(x=>`<div class="job"><div class="row1"><b>${esc(x.desc||'(no description)')}</b><span class="amt">${+x.amount>0?esc(money(x.amount)):'no amount'}</span></div>
+    <div class="sub">${esc(fmtD(pd(x.date)))}${x.client?' · '+esc(x.client):''} · ${esc(catOf(x))}${x.receipt?' · receipt':''}</div>
+    ${!x.client?`<div class="chips" style="margin-top:8px">${xClients().map(c=>`<button type="button" data-xq="${esc(x.id)}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+    <div class="row" style="margin-top:8px"><button type="button" data-xedit="${esc(x.id)}" data-in="s">Sort / edit</button></div><div class="xedit" id="xs-${esc(x.id)}" hidden></div></div>`).join('');
+  $('xFilter').innerHTML=X_FILTERS.map(([k,n])=>`<button type="button" data-xfil="${k}" class="${k===xFilter?'on':''}">${n}</button>`).join('');
+  $('xGroup').innerHTML=X_GROUPS.map(([k,n])=>`<button type="button" data-xgrp="${k}" class="${k===xGroup?'on':''}">${n}</button>`).join('');
+  const list=expenses.filter(x=>xFilter==='all'||(xFilter==='claim'&&x.client&&!isBiz(x)&&!x.inv)||(xFilter==='invoiced'&&x.inv)||(xFilter==='business'&&isBiz(x))||(xFilter==='sort'&&needsSort(x))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(!list.length){$('exps').innerHTML='<div class="state">No expenses here.</div>';return}
+  const key=x=>xGroup==='cat'?catOf(x):xGroup==='client'?(x.client||'No client'):(pd(x.date)||new Date(0)).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const groups=new Map();list.forEach(x=>{const k=key(x);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+  let gs=[...groups.entries()];if(xGroup!=='month')gs.sort((a,b)=>b[1].reduce((s,x)=>s+(+x.amount||0),0)-a[1].reduce((s,x)=>s+(+x.amount||0),0));
+  $('exps').innerHTML=gs.map(([k,xs])=>`<details class="xg" ${gs.length<=3?'open':''}><summary><b>${esc(k)}</b><span>${xs.length} · ${esc(money(xs.reduce((s,x)=>s+(+x.amount||0),0)))}</span></summary>${xs.slice(0,60).map(xRow).join('')}</details>`).join('')}
+$('v-expenses').addEventListener('click',e=>{const t=e.target,d=t.dataset;
+  if(d.xfil){xFilter=d.xfil;renderExpenses();return}
+  if(d.xgrp){xGroup=d.xgrp;renderExpenses();return}
+  if(d.xq){const x=expenses.find(y=>y.id===d.xq);if(x){undoState=snap();x.client=d.c;saveAll();toast(`Sorted to ${d.c}`,true)}return}
+  if(d.xedit){const x=expenses.find(y=>y.id===d.xedit);const box=$((d.in==='s'?'xs-':'xe-')+d.xedit);if(!x||!box)return;box.hidden=!box.hidden;if(!box.hidden)box.innerHTML=xEditor(x);return}
+  if(d.xsave){const x=expenses.find(y=>y.id===d.xsave);const box=t.closest('.xedit');if(!x||!box)return;undoState=snap();
+    box.querySelectorAll('[data-xf]').forEach(i=>{const f=i.dataset.xf,v=i.value.trim();if(f==='amount')x.amount=+v||0;else if(f==='cat'){if(v!==guessCat(x)||x.cat)x.cat=v}else x[f]=v});
+    if(x.inv&&!x.client)x.client='Business';saveAll();toast('Expense saved',true);return}
+  if(d.xdel){undoState=snap();expenses=expenses.filter(x=>x.id!==d.xdel);saveAll();toast('Expense removed',true)}});
+$('xCsv').onclick=()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=[['Date','Client','Category','Description','Miles','Amount (£)','Invoice','Type'],...[...expenses].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>[x.date,x.client||'',catOf(x),x.desc||'',x.miles||'',(+x.amount||0).toFixed(2),x.inv||'',isBiz(x)?'Business cost':x.client?'Client expense':'Not sorted'])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='lam-expenses-'+iso(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove()};
 $('eMiles').addEventListener('input',()=>{const m=+$('eMiles').value;if(m)$('eAmt').value=Math.round(m*MILE*100)/100;if(m&&!$('eDesc').value)$('eDesc').value='Mileage'});
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.6))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 $('expForm').addEventListener('submit',async e=>{e.preventDefault();let receipt=null;const f=$('eRcpt').files[0];if(f){try{receipt=await shrink(f)}catch(x){toast('Could not read that photo',false)}}
-  expenses.push({id:'x'+Date.now().toString(36),date:$('eDate').value,client:$('eClient').value.trim(),desc:$('eDesc').value.trim(),miles:$('eMiles').value?+$('eMiles').value:null,amount:+$('eAmt').value||0,receipt});
+  expenses.push({id:'x'+Date.now().toString(36),date:$('eDate').value,client:$('eClient').value.trim(),desc:$('eDesc').value.trim()||($('eMiles').value?'Mileage':($('eRcpt').files[0]?'Receipt':'')),miles:$('eMiles').value?+$('eMiles').value:null,amount:+$('eAmt').value||0,receipt});
   e.target.reset();$('eDate').value=iso(new Date());saveAll();toast('Expense added',false)});
-$('exps').addEventListener('click',e=>{const id=e.target.dataset.xdel;if(!id)return;undoState=snap();expenses=expenses.filter(x=>x.id!==id);saveAll();toast('Expense removed',true)});
 
 /* ---------- Invoices (same branded A4 design as the month-end invoices Claude makes) ---------- */
 const invJobs=c=>jobs.filter(j=>j.stage==='Shot'&&sameClient(j.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
@@ -790,7 +845,7 @@ $('hub').addEventListener('click',e=>{const t=e.target;
 
 /* ---------- Tabs & start ---------- */
 function renderAll(){renderJobs();renderHero();renderPeriod();renderExpenses();renderInvoice();renderAuto();renderHub();$('clientList').innerHTML=[...new Set(['The Cricketers','Business',...clientNames()])].map(c=>`<option value="${esc(c)}">`).join('')}
-const TABS=['today','jobs','inbox','assistant','more'];let loadedMail=false;
+const TABS=['today','jobs','expenses','inbox','assistant','more'];let loadedMail=false;
 function setTab(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'today';
   TABS.forEach(x=>$('v-'+x).classList.toggle('on',x===t));
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
