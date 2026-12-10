@@ -153,6 +153,38 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <div class="row"><button id="copyBtn" type="button">Copy</button></div>
     <div id="draftBox" style="display:grid;gap:8px"><input id="to" type="email" placeholder="Recipient email" autocomplete="email"><input id="subj" placeholder="Subject"><button id="draftBtn" type="button">Save to Gmail drafts</button><p class="note" id="draftNote" style="margin:0"></p></div>
   </div>
+  <div class="card" id="contract" style="display:grid;gap:12px"><div class="hd" style="margin:0"><h2>Contract</h2><small>Booking agreement as a branded PDF</small></div>
+    <select id="cJob" aria-label="Fill from a job"></select>
+    <div class="form">
+      <label>Client contact<input id="cWho" placeholder="Sam Jones" autocomplete="off"></label>
+      <label>Company / client<input id="cCo" list="clientList" placeholder="Acme Events" autocomplete="off"></label>
+      <label class="full">Their email<input id="cTo" type="email" autocomplete="off"></label>
+      <label class="full">Their address (optional)<input id="cAddr" autocomplete="off"></label>
+      <label class="full">Event / job<input id="cEvent" placeholder="Point-to-point meeting – live stream"></label>
+      <label class="full">Venue<input id="cVenue"></label>
+      <label>First day<input id="cDate1" type="date"></label>
+      <label>Date(s) as written<input id="cDates" placeholder="Sat 9 Jan 2027"></label>
+      <label>Hours (call – wrap)<input id="cHours" placeholder="08:00–18:00"></label>
+      <label>Days<input id="cDays" type="number" min="0.5" step="0.5" value="1" inputmode="decimal"></label>
+      <label>Camera operators<input id="cOps" type="number" min="0" value="1" inputmode="numeric"></label>
+      <label>Drone<select id="cDrone"><option value="">None</option><option value="half">Half day (£250)</option><option value="full">Full day (£500/day)</option></select></label>
+      <label>Reel packs (3 reels, £150)<input id="cEdit" type="number" min="0" value="0" inputmode="numeric"></label>
+      <label>Kit hire (£)<input id="cKit" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Travel (£)<input id="cTravel" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Other (£)<input id="cOther" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label class="full">Fixed fee instead (£) – replaces the lines above<input id="cFixed" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label class="full">Fixed fee / other – description<input id="cOtherDesc" placeholder="Agreed fee for the job"></label>
+      <label>Deposit %<input id="cDep" type="number" min="0" max="100" value="25" inputmode="numeric"></label>
+      <label>Contract number<input id="cNo"></label>
+      <label class="full">Delivery<input id="cDeliver" value="Raw footage within 48 hours; edits within 5 working days, with one round of changes."></label>
+      <label class="full">They may use the footage for<input id="cUsage" value="their own marketing, website and social media"></label>
+      <label class="full">Terms (edit freely – remembered; {deposit}, {balance}, {delivery} and {usage} fill in by themselves)<textarea id="cTerms" rows="9"></textarea></label>
+    </div>
+    <div class="job" id="cPrev"></div>
+    <div class="row"><button class="go" id="cDraft" type="button">Save to Gmail drafts</button><button id="cPdf" type="button">Make contract PDF</button></div>
+    <p class="note" id="cNote" style="margin:0">Uses your standard terms from Business Templates. Nothing is sent – the email waits in your drafts.</p>
+    <p class="note" style="margin:0"><a href="#assistant" id="cReset">Reset terms to standard</a></p>
+  </div>
 </section>
 <section class="view" id="v-more">
   <div class="card" style="display:grid;gap:12px"><h2>Connections</h2>
@@ -183,7 +215,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 14 · receipts from Gmail land in Expenses → To sort · 9 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 16 · Contract button: booking agreement PDF with your terms, Gmail draft + Drive copy · 10 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -288,12 +320,12 @@ function renderJobs(){const t=today();
     <div class="sub">${esc(when)} · ${esc(j.client)}${j.loc&&!sameClient(j.loc,j.client)?' · '+esc(j.loc):''}</div>
     <div class="sub">${earned?`Running total <b class="rt">${esc(runTxt)}</b>`:`Not in the running total until marked ${isShift(j)?'Worked':'Shot'}`}</div>
     <div class="sub ${late?'late':''}">${j.inv?'Invoice '+esc(j.inv)+' · ':''}${j.due?(late?'Overdue – was due ':'Pay by ')+esc(fmtD(pd(j.due))):'No pay-by date'}${j.calId?' · in calendar':''}</div>
-    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-edit="${esc(j.id)}" style="flex:0 0 auto">Edit</button><button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>'}
+    <div class="row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-edit="${esc(j.id)}" style="flex:0 0 auto">Edit</button>${isShift(j)?'':`<button type="button" data-contract="${esc(j.id)}" style="flex:0 0 auto">${j.contract?'Contract ✓':'Contract'}</button>`}<button type="button" data-del="${esc(j.id)}" style="flex:0 0 auto">Remove</button></div></div>`}).join(''):'<div class="state">No jobs here.</div>'}
 $('filter').onclick=e=>{const f=e.target.dataset.f;if(f){filt=f;renderJobs()}};
 $('jobs').addEventListener('change',e=>{const j=jobs.find(x=>x.id===e.target.dataset.id);if(!j)return;j.stage=e.target.value;if(j.stage==='Invoiced'&&!j.due)j.due=iso(addDays(new Date(),14));saveAll()});
 $('jobs').addEventListener('click',e=>{const del=e.target.dataset.del,ed=e.target.dataset.edit;
   if(del){undoState=snap();jobs=jobs.filter(j=>j.id!==del);saveAll();toast('Job removed',true)}
-  if(ed)startEdit(ed)});
+  if(ed)startEdit(ed);if(e.target.dataset.contract)contractFromJob(e.target.dataset.contract)});
 
 /* ---------- Add / edit a job ---------- */
 let editId=null;
@@ -592,9 +624,9 @@ async function loadMail(){const el=$('mail');if(!gValid())return needGoogle(el,'
 
 /* ---------- Drive backup ---------- */
 const BK_NAME='LAM Desk backup.json';
-const backupObj=()=>({app:'lam-desk',v:7,saved:new Date().toISOString(),jobs,expenses,invoices:store.get('lam-invoices',[]),seeded:store.get('lam-seeded',[]),emails:store.get('lam-emails',{}),invno:store.get('lam-invno',0)});
+const backupObj=()=>({app:'lam-desk',v:7,saved:new Date().toISOString(),jobs,expenses,invoices:store.get('lam-invoices',[]),contracts:store.get('lam-contracts',[]),cterms:store.get('lam-cterms',''),seeded:store.get('lam-seeded',[]),emails:store.get('lam-emails',{}),invno:store.get('lam-invno',0)});
 function applyBackup(d){if(!d||!Array.isArray(d.jobs))throw new Error('bad');undoState=snap();jobs=d.jobs;expenses=Array.isArray(d.expenses)?d.expenses:[];
-  if(Array.isArray(d.seeded))store.set('lam-seeded',d.seeded);if(d.emails)store.set('lam-emails',d.emails);if(Array.isArray(d.invoices))store.set('lam-invoices',d.invoices);if(d.invno)store.set('lam-invno',Math.max(store.get('lam-invno',0),+d.invno||0))}
+  if(Array.isArray(d.seeded))store.set('lam-seeded',d.seeded);if(d.emails)store.set('lam-emails',d.emails);if(Array.isArray(d.invoices))store.set('lam-invoices',d.invoices);if(Array.isArray(d.contracts))store.set('lam-contracts',d.contracts);if(d.cterms)store.set('lam-cterms',d.cterms);if(d.invno)store.set('lam-invno',Math.max(store.get('lam-invno',0),+d.invno||0))}
 async function findDriveBackup(){const r=await gapi('https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:`name='${BK_NAME}' and trashed=false`,fields:'files(id,modifiedTime)',orderBy:'modifiedTime desc',pageSize:'5'}));return(r.files||[])[0]||null}
 let driveBusy=null,driveAgain=false;
 async function driveBackup(manual){if(driveBusy){driveAgain=true;return driveBusy}driveBusy=driveBackupRun(manual);try{await driveBusy}finally{driveBusy=null}if(driveAgain){driveAgain=false;return driveBackup(false)}}
@@ -683,6 +715,134 @@ $('draftBtn').onclick=async()=>{const to=$('to').value.trim();if(!/^[^@\s]+@[^@\
   try{await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});$('draftNote').innerHTML='Draft saved in Gmail. Nothing has been sent. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>'}
   catch(e){$('draftNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':'Gmail may not have saved it. Check your drafts before trying again.'}
   $('draftBtn').disabled=false};
+
+/* ---------- Contracts: branded booking agreement PDF, Gmail draft, Drive copy ---------- */
+const C_TERMS_DEF=[
+ 'Booking and deposit. The booking is confirmed once this agreement is signed (or accepted by email) and the deposit of {deposit} ({depositPct}%) is paid. The date is not held until then.',
+ 'Payment. The balance of {balance} is invoiced after the job and is due within 14 days of the invoice date.',
+ 'Cancellation. If the client cancels within 7 days of the job, the deposit is non-refundable.',
+ 'Hours and overtime. The fee covers the hours stated above. Time beyond them is charged at £45 per hour.',
+ 'Drone work. Drone flights depend on weather, airspace and CAA rules, and the pilot decides on the day whether it is safe to fly. If the drone is grounded, the flight is rescheduled or switched to ground camera at no extra cost.',
+ 'What the client provides. An on-site contact, call time, parking and access details, and permission from the venue or landowner for filming and for drone take-off and landing.',
+ 'Delivery. {delivery} Files are delivered by Dropbox link, which stays live for 30 days, so please download everything to keep.',
+ 'Use of the footage. Once paid in full, the client may use the footage for {usage}. Live Angle Media keeps the copyright and may use short clips in its showreel and social media unless the client asks otherwise in writing.',
+ 'Illness or emergency. If Live Angle Media cannot attend through illness or emergency, it will offer a suitable replacement operator for the client to accept or decline; if declined, all money paid is refunded in full.',
+ 'Liability. Live Angle Media carries its own insurance for camera and drone work. Its total liability under this agreement is limited to the fee paid.'
+].join('\n\n');
+const cTerms=()=>store.get('lam-cterms','')||C_TERMS_DEF;
+function cNo(){const d=pd($('cDate1')?.value)||today();const n=store.get('lam-cno',0)+1;return`LAM-C-${String(n).padStart(3,'0')}-${ymd(d)}`}
+function cVals(){const v={};document.querySelectorAll('#contract [id^=c]').forEach(i=>{if('value' in i)v[i.id]=i.value.trim()});return v}
+function contractDoc(){const v=cVals(),days=+v.cDays||1,ops=+v.cOps||0,L=[];
+  if(ops)L.push({desc:`Camera operator${ops>1?'s':''} – ${ops} × ${days} day${days>1?'s':''}`,qty:ops*days,rate:RATES.cam,amount:ops*days*RATES.cam});
+  if(v.cDrone==='half')L.push({desc:'Drone filming – half day',qty:1,rate:RATES.droneHalf,amount:RATES.droneHalf});
+  if(v.cDrone==='full')L.push({desc:'Drone filming – full day',qty:days,rate:RATES.droneFull,amount:days*RATES.droneFull});
+  if(+v.cEdit)L.push({desc:'Social edits – pack of 3 reels',qty:+v.cEdit,rate:RATES.reels,amount:+v.cEdit*RATES.reels});
+  if(+v.cKit)L.push({desc:'Kit hire',qty:1,rate:+v.cKit,amount:+v.cKit});
+  if(+v.cTravel)L.push({desc:'Travel',qty:1,rate:+v.cTravel,amount:+v.cTravel});
+  if(+v.cOther)L.push({desc:v.cOtherDesc||'Other',qty:1,rate:+v.cOther,amount:+v.cOther});
+  if(v.cFixed&&+v.cFixed>0){L.length=0;L.push({desc:v.cOtherDesc||'Agreed fee for the job',qty:1,rate:+v.cFixed,amount:+v.cFixed})}
+  const total=r2(L.reduce((s,l)=>s+l.amount,0)),pct=Math.max(0,Math.min(100,+v.cDep||0)),dep=r2(total*pct/100);
+  const d1=pd(v.cDate1)||today();
+  const fill=s=>s.replace(/\{deposit\}/g,gbp(dep)).replace(/\{depositPct\}/g,pct).replace(/\{balance\}/g,gbp(total-dep)).replace(/\{delivery\}/g,v.cDeliver||'').replace(/\{usage\}/g,v.cUsage||'their own marketing and social media');
+  return{number:v.cNo||cNo(),date:dLong(today()),client:v.cWho,company:v.cCo,email:v.cTo,addr:v.cAddr,event:v.cEvent,venue:v.cVenue,
+    when:v.cDates||dLong(d1),hours:v.cHours,deliver:v.cDeliver,lines:L,total,pct,dep,balance:r2(total-dep),
+    terms:fill(v.cTerms||cTerms()).split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean)}}
+async function buildContractPdf(c){await loadJsPdf();const logo=await loadLogo();
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=48;
+  const DARK='#0E0F12',RED='#E5322D',TEXT='#2B2B2B',GREY='#6B7280',LINE='#E5E7EB',ZEBRA='#F7F8FA',PANEL='#F3F5F8',SUB='#B8BCC6';
+  const font=(st,sz,col)=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(col)};const txt=(s,x,y,al)=>doc.text(String(s),x,y,al?{align:al}:undefined);const fill=col=>doc.setFillColor(col);
+  doc.setProperties({title:`Booking agreement ${c.number} – Live Angle Media`});
+  const header=()=>{fill(DARK);doc.rect(0,0,W,110,'F');fill(RED);doc.rect(0,110,W,4,'F');const lw=240,lh=lw*200/750;
+    if(logo){try{doc.addImage(logo,'PNG',M-8,14,lw,lh)}catch(e){font('bold',22,'#FFFFFF');txt('LIVE ANGLE MEDIA',M,56)}}else{font('bold',22,'#FFFFFF');txt('LIVE ANGLE MEDIA',M,56)}
+    font('normal',8.5,SUB);txt('Camera operation  ·  Drone  ·  Live sport & events   |   Michael Bangs  ·  michael@liveanglemedia.com',M,96);
+    font('bold',22,'#FFFFFF');txt('BOOKING AGREEMENT',W-M,56,'right');font('normal',10,SUB);txt(c.number,W-M,76,'right')};
+  const footer=()=>{doc.setDrawColor(LINE);doc.setLineWidth(0.6);doc.line(M,H-60,W-M,H-60);font('normal',8,GREY);txt(`Live Angle Media  ·  Michael Bangs  ·  michael@liveanglemedia.com  ·  ${c.number}`,W/2,H-44,'center')};
+  header();let y=150;const need=h=>{if(y+h>H-80){footer();doc.addPage();header();y=146}};
+  const heading=s=>{need(40);font('bold',11,DARK);txt(s.toUpperCase(),M,y);fill(RED);doc.rect(M,y+5,28,2,'F');y+=22};
+  // parties
+  const colW=(W-2*M-16)/2;
+  const party=(x,label,lines)=>{fill(PANEL);doc.roundedRect(x,y,colW,86,6,6,'F');font('bold',8,GREY);txt(label,x+12,y+18);
+    lines.filter(Boolean).slice(0,4).forEach((l,i)=>{font(i?'normal':'bold',i?9:10.5,i?GREY:TEXT);txt(doc.splitTextToSize(String(l),colW-24)[0],x+12,y+36+i*14)})};
+  party(M,'BETWEEN',['Live Angle Media','Michael Bangs (sole trader)','michael@liveanglemedia.com']);
+  party(M+colW+16,'AND THE CLIENT',[c.company||c.client||'[Client]',c.company&&c.client?c.client:'',c.email,c.addr]);
+  y+=110;
+  heading('The job');
+  [['Event',c.event],['Venue',c.venue],['Date(s)',c.when],['Hours',c.hours],['Delivery',c.deliver]].filter(r=>r[1]).forEach((r,i)=>{
+    const val=doc.splitTextToSize(String(r[1]),W-2*M-140);const h=Math.max(22,val.length*12+10);need(h);if(i%2){fill(ZEBRA);doc.rect(M,y-14,W-2*M,h,'F')}
+    font('normal',9,GREY);txt(r[0],M+12,y);font('bold',9.5,TEXT);doc.text(val,M+130,y);y+=h});
+  y+=14;heading('Fee');
+  const X={desc:M+12,qty:W-M-210,rate:W-M-95,amt:W-M-12};need(30);
+  fill(DARK);doc.roundedRect(M,y-12,W-2*M,24,4,4,'F');font('bold',9,'#FFFFFF');txt('DESCRIPTION',X.desc,y+3.5);txt('QTY',X.qty,y+3.5,'right');txt('RATE',X.rate,y+3.5,'right');txt('AMOUNT',X.amt,y+3.5,'right');y+=12;
+  c.lines.forEach((l,i)=>{need(24);if(i%2){fill(ZEBRA);doc.rect(M,y,W-2*M,24,'F')}doc.setDrawColor(LINE);doc.line(M,y+24,W-M,y+24);
+    font('normal',9.5,TEXT);txt(doc.splitTextToSize(l.desc,X.qty-40-X.desc)[0],X.desc,y+15.5);txt(qtyTxt(l.qty),X.qty,y+15.5,'right');txt(gbp(l.rate),X.rate,y+15.5,'right');font('bold',9.5,TEXT);txt(gbp(l.amount),X.amt,y+15.5,'right');y+=24});
+  y+=14;need(90);const lx=W-M-240;
+  [['Total fee',gbp(c.total)],[`Deposit to confirm (${c.pct}%)`,gbp(c.dep)],['Balance – due 14 days after invoice',gbp(c.balance)]].forEach((r,i)=>{
+    if(i===0){fill(DARK);doc.roundedRect(lx,y-4,240,26,5,5,'F');font('bold',10.5,'#FFFFFF');txt(r[0],lx+12,y+13);txt(r[1],W-M-12,y+13,'right');y+=34}
+    else{font('normal',9.5,GREY);txt(r[0],lx+12,y+8);font('bold',9.5,TEXT);txt(r[1],W-M-12,y+8,'right');y+=18}});
+  y+=16;heading('Terms');
+  c.terms.forEach((t,i)=>{const m=/^([^.]{2,40}\.)\s+(.*)$/s.exec(t);font('normal',9.5,TEXT);const body=doc.splitTextToSize((m?m[2]:t),W-2*M-28);const h=body.length*12.5+(m?14:0)+8;need(h);
+    font('bold',9.5,RED);txt(`${i+1}.`,M,y);if(m){font('bold',9.5,TEXT);txt(m[1].replace(/\.$/,''),M+22,y);y+=14}
+    font('normal',9.5,TEXT);doc.text(body,M+22,y);y+=body.length*12.5+8});
+  y+=10;need(150);heading('Agreed');font('normal',9,GREY);doc.text(doc.splitTextToSize('Signing below (or replying to the email this came with to say you agree) confirms the booking on these terms.',W-2*M),M,y);y+=26;
+  const sig=(x,who,name)=>{font('bold',8,GREY);txt(who,x,y);font('bold',10.5,TEXT);txt(name||'',x,y+18);doc.setDrawColor('#9CA3AF');doc.line(x,y+58,x+colW-10,y+58);font('normal',8,GREY);txt('Signature',x,y+70);doc.line(x,y+98,x+colW-10,y+98);txt('Date',x,y+110)};
+  sig(M,'FOR LIVE ANGLE MEDIA','Michael Bangs');sig(M+colW+16,'FOR THE CLIENT',c.client||c.company||'');y+=120;
+  footer();const pages=doc.getNumberOfPages();if(pages>1)for(let p=1;p<=pages;p++){doc.setPage(p);font('normal',8,GREY);txt(`Page ${p} of ${pages}`,W-M,H-30,'right')}
+  return doc.output('blob')}
+const cName=c=>`${c.number} ${(c.company||c.client||'Client').replace(/[\\/:*?"<>|]/g,'')}.pdf`;
+function cProblem(c,needEmail){if(!c.client&&!c.company)return'Add the client’s name first.';if(!c.event)return'Add what the job is (Event).';if(!c.lines.length)return'Add the fee – at least one line.';
+  if(needEmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email||''))return'Add the client’s email address first.';return''}
+function cDone(c,jobId){const L=store.get('lam-contracts',[]).filter(x=>x.no!==c.number);L.push({no:c.number,client:c.company||c.client,event:c.event,when:c.when,total:c.total,made:iso(new Date()),job:jobId||''});store.set('lam-contracts',L);
+  const m=/^LAM-C-(\d+)-/.exec(c.number);if(m)store.set('lam-cno',Math.max(store.get('lam-cno',0),+m[1]));
+  if(jobId){const j=jobs.find(x=>x.id===jobId);if(j){j.contract=c.number;saveAll()}}
+  $('cNo').value=cNo()}
+async function saveContractToDrive(name,blob){if(!hasScope(S_DRIVE))return null;let fid=store.get('lam-cfolder','');
+  if(fid){try{const f=await gapi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fid)}?fields=id,trashed`);if(f.trashed)fid=''}catch(e){fid=''}}
+  if(!fid){const f=await gapi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Live Angle Media – Contracts (from LAM Desk)',mimeType:'application/vnd.google-apps.folder'})});fid=f.id;store.set('lam-cfolder',fid)}
+  const B='lamdeskc'+Date.now();const meta=JSON.stringify({name,mimeType:'application/pdf',parents:[fid]});
+  const body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${B}\r\nContent-Type: application/pdf\r\n\r\n`,blob,`\r\n--${B}--`]);
+  const r=await gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{'content-type':`multipart/related; boundary=${B}`},body});return r.webViewLink||null}
+function renderContractPreview(){const c=contractDoc();$('cPrev').innerHTML=c.lines.length?`${c.lines.map(l=>`<div class="row1"><span>${esc(l.desc)}</span><b>${esc(gbp(l.amount))}</b></div>`).join('')}<div class="row1" style="border-top:1px solid #2a2e35;margin-top:6px;padding-top:6px"><b>Total</b><b>${esc(gbp(c.total))}</b></div><div class="sub">Deposit ${esc(gbp(c.dep))} to confirm · balance ${esc(gbp(c.balance))}</div>`:'<p class="note" style="margin:0">Add operators, drone, edits or a fixed fee to see the total.</p>'}
+function contractFromJob(id){const j=jobs.find(x=>x.id===id);if(!j)return;const k=String(j.client||'').toLowerCase();
+  const set=(i,v)=>{if(v!=null&&$(i))$(i).value=v};set('cJob',j.id);set('cWho',store.get('lam-contacts',{})[k]||'');set('cCo',j.client||'');set('cTo',store.get('lam-emails',{})[k]||'');
+  set('cEvent',j.title||'');set('cVenue',j.loc||'');set('cDate1',j.date||'');const e=jobEnd(j),s=pd(j.date);const multi=e&&s&&(e-s)>864e5*1.5;
+  set('cDates',s?(multi?`${dMon(j.date)} – ${dMon(iso(addDays(e,-1)))} ${s.getFullYear()}`:dLong(s)):'');set('cDays',multi?Math.round((e-s)/864e5):1);
+  set('cHours',j.start&&j.end?`${j.start}–${j.end}`:'');if(+j.fee&&(j.cur||'GBP')==='GBP'){set('cFixed',j.fee);set('cOtherDesc',j.title||'')}
+  set('cNo',cNo());renderContractPreview();location.hash='#assistant';setTimeout(()=>$('contract').scrollIntoView({behavior:'smooth'}),60)}
+function renderContractForm(){const up=jobs.filter(j=>!isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=addDays(today(),-7)).sort((a,b)=>a.date.localeCompare(b.date));
+  $('cJob').innerHTML='<option value="">– fill from a job (optional) –</option>'+up.map(j=>`<option value="${esc(j.id)}">${esc(dMon(j.date))} · ${esc(j.client)} – ${esc(j.title||'')}</option>`).join('');
+  if(!$('cNo').value)$('cNo').value=cNo();if(!$('cTerms').value)$('cTerms').value=cTerms();renderContractPreview()}
+$('cJob').onchange=e=>{if(e.target.value)contractFromJob(e.target.value)};
+$('contract').addEventListener('input',e=>{if(e.target.id==='cTerms')return;if(e.target.id==='cDate1'&&!$('cNo').dataset.typed)$('cNo').value=cNo();if(e.target.id==='cNo')$('cNo').dataset.typed='1';renderContractPreview()});
+$('cTerms').addEventListener('change',()=>{const v=$('cTerms').value.trim();store.set('lam-cterms',v&&v!==C_TERMS_DEF?v:'')});
+$('cReset').onclick=()=>{store.del('lam-cterms');$('cTerms').value=C_TERMS_DEF;toast('Terms reset to your standard terms',false)};
+$('cPdf').onclick=async()=>{const c=contractDoc(),p=cProblem(c,false);if(p){$('cNote').textContent=p;return}$('cPdf').disabled=true;$('cNote').textContent='Making the contract…';
+  try{const blob=await buildContractPdf(c);const name=cName(c);const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){}}
+    else{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    let drive='';try{const link=await saveContractToDrive(name,blob);if(link)drive=` Copy saved to Drive: <a href="${esc(link)}" target="_blank" rel="noopener">open</a>.`}catch(e){}
+    cDone(c,$('cJob').value);$('cNote').innerHTML=`${esc(name)} is ready.${drive}`}
+  catch(e){$('cNote').textContent='Could not make the PDF. Check your connection once so the app can load its PDF tool, then try again.'}
+  $('cPdf').disabled=false};
+$('cDraft').onclick=async()=>{const c=contractDoc(),p=cProblem(c,true);if(p){$('cNote').textContent=p;return}
+  if(!hasScope(S_MAIL_C)){$('cNote').textContent=gValid()?'Reconnect Google in Settings to allow Gmail drafts.':'Sign in to Google in Settings first, or use Make contract PDF.';return}
+  $('cDraft').disabled=true;$('cNote').textContent='Making the contract…';
+  try{const blob=await buildContractPdf(c);const name=cName(c);const sig=await gmailSignature();const who=(c.client||'').split(/\s+/)[0];
+    const paras=[`${who?'Hi '+who:'Hello'},`,`Thanks for booking me for ${c.event}${c.when?' on '+c.when:''}. Attached is the booking agreement (${c.number}) with the fee and terms – ${gbp(c.total)} in total.`,
+      `To confirm, please sign and return it, or simply reply to say you agree. I'll then send the deposit invoice for ${gbp(c.dep)}, and the date is secured once it's paid.`,'Any questions, just let me know.','Thanks,'];
+    const plain=paras.join('\n\n')+(sig?'\n\n'+sig.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&'):'');
+    const html=`<div dir="ltr">${paras.map(x=>`<p>${esc(x)}</p>`).join('')}${sig?`<br><div class="gmail_signature">${sig}</div>`:''}</div>`;
+    const B='lamdeskc'+Date.now(),A='lamaltc'+Date.now();
+    let mime=`To: ${c.email}\r\nSubject: ${hdr(`Booking agreement – ${c.event}${c.when?', '+c.when:''}`)}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${B}"\r\n\r\n--${B}\r\nContent-Type: multipart/alternative; boundary="${A}"\r\n\r\n--${A}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(plain))}\r\n--${A}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(html))}\r\n--${A}--\r\n`;
+    mime+=`--${B}\r\nContent-Type: application/pdf; name="${name}"\r\nContent-Disposition: attachment; filename="${name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(await blobB64(blob))}\r\n--${B}--`;
+    $('cNote').textContent='Saving the draft…';
+    await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
+    let drive='';try{const link=await saveContractToDrive(name,blob);if(link)drive=` A copy is in your Drive: <a href="${esc(link)}" target="_blank" rel="noopener">open PDF</a>.`}catch(e){drive=' (The Drive copy did not save.)'}
+    const k=String(c.company||'').toLowerCase();if(k){const em=store.get('lam-emails',{});if(!em[k]){em[k]=c.email;store.set('lam-emails',em)}const ct=store.get('lam-contacts',{});if(!ct[k]&&c.client){ct[k]=c.client;store.set('lam-contacts',ct)}}
+    cDone(c,$('cJob').value);$('cNote').innerHTML=`Draft saved in Gmail with ${esc(name)} attached. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}`}
+  catch(e){$('cNote').textContent=e?.code==='signin'?'Sign in to Google again, then retry.':'Gmail may not have saved it. Check your drafts before trying again.'}
+  $('cDraft').disabled=false};
+renderContractForm();
+window.lamContract={contractDoc,buildContractPdf,contractFromJob};
 
 /* ---------- Settings ---------- */
 function renderSettings(){$('gClient').value=store.get('lam-gclient','');
