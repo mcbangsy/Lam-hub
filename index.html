@@ -579,7 +579,7 @@ async function draftInvoice(c){const p=invProblem(c,true);if(p)return{ok:false,m
     mime+=`--${B}--`;$('iNote').textContent='Saving the draft…';
     await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
     let drive='';try{const link=await saveInvoiceToDrive(name,blob);if(link)drive=` A copy is in your Drive: <a href="${esc(link)}" target="_blank" rel="noopener">open PDF</a>.`}catch(e){drive=' (The Drive copy did not save.)'}
-    const n=markInvoiced(c);return{ok:true,no:d.number,msg:`Draft saved in Gmail with ${esc(name)}${nRc?` plus ${nRc} receipt${nRc==1?'':'s'}`:''} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}${rc.missing.length?` <b>Receipt not attached:</b> ${rc.missing.map(esc).join('; ')} – add it to the draft by hand.`:''}`}}
+    const n=markInvoiced(c);return{ok:true,no:d.number,warn:rc.missing.length?'receipt not attached: '+rc.missing.join('; '):'',msg:`Draft saved in Gmail with ${esc(name)}${nRc?` plus ${nRc} receipt${nRc==1?'':'s'}`:''} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}${rc.missing.length?` <b>Receipt not attached:</b> ${rc.missing.map(esc).join('; ')} – add it to the draft by hand.`:''}`}}
   catch(e){return{ok:false,msg:e?.code==='signin'?'Sign in to Google again, then retry.':e?.message==='pdf'?'Could not load the PDF tool. Check your connection and try again.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}}}
 $('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;$('iDraft').disabled=true;const r=await draftInvoice(c);$('iNote').innerHTML=r.msg;$('iDraft').disabled=false};
 
@@ -958,7 +958,7 @@ $('auto').addEventListener('click',async e=>{const b=e.target;
   else if(b.id==='reviewInv'){setTimeout(()=>$('invCard').scrollIntoView({behavior:'smooth'}),50)}
   else if(b.id==='draftAll'){b.disabled=true;const out=[];
     for(const c of readyClients()){$('iClient').dataset.last='';$('iNo').dataset.auto='1';$('iNo').value='';renderInvoice();$('iClient').value=c;renderInvoice();
-      $('draftAllNote').textContent=`Drafting ${c}…`;const r=await draftInvoice(c);out.push(`<b>${esc(c)}</b>: ${r.ok?'drafted '+esc(r.no):r.msg}`)}
+      $('draftAllNote').textContent=`Drafting ${c}…`;const r=await draftInvoice(c);out.push(`<b>${esc(c)}</b>: ${r.ok?'drafted '+esc(r.no)+(r.warn?' – '+esc(r.warn):''):r.msg}`)}
     renderAuto();const n=$('draftAllNote');if(n)n.innerHTML=out.join('<br>');else toast('Invoices drafted – check Gmail',false);
     if(!$('draftAllNote')){$('auto').insertAdjacentHTML('afterbegin',`<div class="card auto"><p class="note" style="margin:0">${out.join('<br>')} <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a></p></div>`)}}});
 
