@@ -215,7 +215,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
     <button id="sSave" type="button">Save</button><p class="note" id="sNote" style="margin:0"></p></div>
   <div class="card" style="display:grid;gap:10px"><h2>Backup file</h2><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div>
-  <p class="note" style="text-align:center;margin:0">App version 16 · Contract button: booking agreement PDF with your terms, Gmail draft + Drive copy · 10 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 17 · Invoice emails now attach the receipts for every expense on them, including ones found in Gmail · 11 Dec 2026</p>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
 </section>
 </main>
@@ -563,9 +563,11 @@ async function draftInvoice(c){const p=invProblem(c,true);if(p)return{ok:false,m
   rememberClient(c);const d=invoiceDoc(c);const{xs}=invoiceData(c);const who=$('iWho').value.trim().split(/\s+/)[0];const cc=$('iCc').value.split(/[,;\s]+/).filter(x=>/@/.test(x));
   $('iNote').textContent='Making the PDF…';
   try{const blob=await buildInvoicePdf(d);const name=pdfName(d,c);const sig=await gmailSignature();
+    $('iNote').textContent='Adding receipts…';const rc=await receiptAttachments(xs);const nRc=rc.att.length+xs.filter(x=>x.receipt&&x.receipt.startsWith('data:image/jpeg;base64,')).length;
     const paras=[`${who?'Hi '+who:'Hello'},`,`Please find attached invoice ${d.number} for ${d.period}, totalling ${gbp(d.total)}. The payment details are on the attached invoice.`];
     if(d.lines.some(l=>l.fx))paras.push(`The agreed ${invJobs(c).filter(j=>(j.cur||'GBP')!=='GBP').map(j=>money(j.fee,j.cur)).join(' and ')} has been converted to GBP at the rate on the invoice date.`);
     if(bankNoteNeeded(c))paras.push('Please note my bank details have changed since my last payment – the new details are on the attached invoice, so please update your records before paying.');
+    if(nRc)paras.push(nRc==1?'The receipt for the expense is attached.':'The receipts for the expenses are attached.');
     paras.push('Thanks,');
     const plain=paras.join('\n\n')+(sig?'\n\n'+sig.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&'):'');
     const html=`<div dir="ltr">${paras.map(x=>`<p>${esc(x)}</p>`).join('')}${sig?`<br><div class="gmail_signature">${sig}</div>`:''}</div>`;
@@ -573,10 +575,11 @@ async function draftInvoice(c){const p=invProblem(c,true);if(p)return{ok:false,m
     let mime=`To: ${d.bill_email}\r\n${cc.length?`Cc: ${cc.join(', ')}\r\n`:''}Subject: ${hdr(`Invoice ${d.number} – Michael Bangs`)}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${B}"\r\n\r\n--${B}\r\nContent-Type: multipart/alternative; boundary="${A}"\r\n\r\n--${A}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(plain))}\r\n--${A}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(html))}\r\n--${A}--\r\n`;
     mime+=`--${B}\r\nContent-Type: application/pdf; name="${name}"\r\nContent-Disposition: attachment; filename="${name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(await blobB64(blob))}\r\n`;
     xs.filter(x=>x.receipt&&x.receipt.startsWith('data:image/jpeg;base64,')).forEach((x,i)=>{mime+=`--${B}\r\nContent-Type: image/jpeg; name="receipt-${x.date}-${i+1}.jpg"\r\nContent-Disposition: attachment; filename="receipt-${x.date}-${i+1}.jpg"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(x.receipt.split(',')[1])}\r\n`});
+    rc.att.forEach(a=>{mime+=`--${B}\r\nContent-Type: ${a.type}; name="${a.name}"\r\nContent-Disposition: attachment; filename="${a.name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(a.data)}\r\n`});
     mime+=`--${B}--`;$('iNote').textContent='Saving the draft…';
     await gapi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{raw:b64u(mime)}})});
     let drive='';try{const link=await saveInvoiceToDrive(name,blob);if(link)drive=` A copy is in your Drive: <a href="${esc(link)}" target="_blank" rel="noopener">open PDF</a>.`}catch(e){drive=' (The Drive copy did not save.)'}
-    const n=markInvoiced(c);return{ok:true,no:d.number,msg:`Draft saved in Gmail with ${esc(name)} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}`}}
+    const n=markInvoiced(c);return{ok:true,no:d.number,msg:`Draft saved in Gmail with ${esc(name)}${nRc?` plus ${nRc} receipt${nRc==1?'':'s'}`:''} attached, and ${n} item${n==1?'':'s'} marked invoiced. Nothing has been sent – check it, then send. <a href="https://mail.google.com/mail/u/0/#drafts">Open drafts</a>.${drive}${rc.missing.length?` <b>Receipt not attached:</b> ${rc.missing.map(esc).join('; ')} – add it to the draft by hand.`:''}`}}
   catch(e){return{ok:false,msg:e?.code==='signin'?'Sign in to Google again, then retry.':e?.message==='pdf'?'Could not load the PDF tool. Check your connection and try again.':'Gmail may not have saved it. Check your drafts before trying again. Nothing was marked invoiced.'}}}
 $('iDraft').onclick=async()=>{const c=$('iClient').value;if(!c)return;$('iDraft').disabled=true;const r=await draftInvoice(c);$('iNote').innerHTML=r.msg;$('iDraft').disabled=false};
 
@@ -964,6 +967,40 @@ const b64dec=s=>{try{const bin=atob(String(s||'').replace(/-/g,'+').replace(/_/g
 function partText(p,type){if(!p)return'';if(p.mimeType===type&&p.body?.data)return b64dec(p.body.data);for(const x of p.parts||[]){const t=partText(x,type);if(t)return t}return''}
 const htmlToText=h=>{const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));d.querySelectorAll('p,div,li,h1,h2,h3,h4,tr').forEach(e=>e.append('\n'));d.querySelectorAll('li').forEach(e=>e.prepend('• '));return(d.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim()};
 const hdrOf=(m,n)=>(m.payload?.headers||[]).find(h=>h.name.toLowerCase()===n)?.value||'';
+/* ---------- Gmail receipts → invoice email attachments ---------- */
+const RCPT_GOOD=/receipt|invoice|order|confirm|schedule|booking|ticket|tax|statement|payment/i,RCPT_BAD=/terms|conditions|ipid|wording|privacy|key.?facts|product.?info|summary.?of.?cover|cancellation.?form|t&c|tandc/i;
+function rcptParts(p,out=[]){if(!p)return out;const f=p.filename||'';const id=p.body?.attachmentId;
+  if(f&&id){const t=(p.mimeType||'').toLowerCase(),inline=(p.headers||[]).some(h=>/content-disposition/i.test(h.name)&&/^\s*inline/i.test(h.value));
+    const pdf=t==='application/pdf'||/\.pdf$/i.test(f),img=/^image\/(jpeg|png)$/.test(t);
+    if(pdf||(img&&!inline&&(p.body.size||0)>30000))out.push({f,id,type:pdf?'application/pdf':t,size:p.body.size||0,pdf})}
+  for(const x of p.parts||[])rcptParts(x,out);return out}
+function pickReceiptPart(parts){const ok=parts.filter(a=>!RCPT_BAD.test(a.f));
+  return ok.find(a=>RCPT_GOOD.test(a.f))||(ok.filter(a=>a.pdf).length===1?ok.find(a=>a.pdf):null)||(ok.length===1?ok[0]:null)}
+const safeFile=s=>String(s).replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90);
+const b64std=s=>{s=String(s||'').replace(/-/g,'+').replace(/_/g,'/').replace(/\s/g,'');return s+'='.repeat((4-s.length%4)%4)};
+async function emailReceiptPdf(m,x){await loadJsPdf();const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  const html=partText(m.payload,'text/html');let body=(partText(m.payload,'text/plain')||(html?htmlToText(html):'')||m.snippet||'').replace(/\r/g,'').replace(/[^\x09\x0a\x20-\x7e£€ -ÿ–—’‘“”•]/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Receipt (copy of email)',15,18);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);let y=27;
+  for(const[k,v]of[['From',hdrOf(m,'from')],['Date',hdrOf(m,'date')],['Subject',hdrOf(m,'subject')],['Expense',`${x.date} · ${x.desc||''} · ${x.amount!=null&&x.amount!==''?gbp(+x.amount):''}`]]){
+    const l=doc.splitTextToSize(`${k}: ${v||''}`,180);doc.text(l,15,y);y+=l.length*4.6}
+  doc.setDrawColor(200);doc.line(15,y,195,y);y+=6;doc.setFontSize(9);
+  const lines=doc.splitTextToSize(body.slice(0,20000),180);let pages=1;
+  for(const l of lines){if(y>282){if(++pages>4){doc.text('… (email shortened)',15,y);break}doc.addPage();y=18}doc.text(l,15,y);y+=4.3}
+  return doc.output('datauristring').split(',')[1]}
+async function receiptAttachments(xs){const att=[],missing=[];let total=0;const MAX=18e6;
+  const list=xs.filter(x=>x.msg&&!(x.receipt&&x.receipt.startsWith('data:image/jpeg;base64,')));
+  if(list.length&&!hasScope(S_MAIL_R))return{att,missing:list.map(x=>`${x.desc||'expense'} (reconnect Google to read Gmail)`)};
+  for(const x of list){const label=x.desc||'expense';
+    try{const m=await gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(x.msg)}?format=full`);
+      const base=safeFile(`Receipt ${x.date} - ${label}`)||'Receipt';const part=pickReceiptPart(rcptParts(m.payload));let a=null;
+      if(part){try{const r=await gapi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(x.msg)}/attachments/${encodeURIComponent(part.id)}`);
+        if(r?.data){const ext=part.pdf?'.pdf':part.type==='image/png'?'.png':'.jpg';a={name:base+ext,type:part.type,data:b64std(r.data)}}}catch(e){if(e?.code==='signin')throw e}}
+      if(!a)a={name:base+'.pdf',type:'application/pdf',data:await emailReceiptPdf(m,x)};
+      if(total+a.data.length>MAX){missing.push(`${label} (email too big to attach)`);continue}
+      total+=a.data.length;att.push(a)}
+    catch(e){if(e?.code==='signin')throw e;missing.push(`${label} (couldn’t open the email)`)}}
+  return{att,missing}}
 function linkify(t){return esc(t).replace(/(https:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener">${/mail\.google\.com/.test(u)?'open email':/drive\.google\.com/.test(u)?'open file':'link'}</a>`)}
 function reportHtml(text){return text.split('\n').map(l=>{const s=l.trim();if(!s)return'';
   if(/^[A-Z0-9 &'’()–\-\/,.:£]{4,}$/.test(s)&&/[A-Z]{3}/.test(s))return`<h4>${esc(s.charAt(0)+s.slice(1).toLowerCase())}</h4>`;
