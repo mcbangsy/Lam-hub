@@ -118,14 +118,17 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <details class="card fold add" id="jobCard"><summary><h2 id="formTitle">Add a job</h2></summary><div class="in">
     <div class="row"><button type="button" id="quickShift">Quick add: Cricketers shift</button><button type="button" id="cancelEdit" hidden>Cancel edit</button></div>
     <form class="form" id="addForm">
-      <label>Date<input id="fDate" type="date" required></label><label>Stage<select id="fStage"></select></label>
+      <label>First day<input id="fDate" type="date" required></label><label>Last day (optional)<input id="fDateTo" type="date"></label>
       <label>Start<input id="fStart" type="time"></label><label>Finish<input id="fEnd" type="time"></label>
       <label class="full">Client<input id="fClient" required list="clientList" autocomplete="off"></label>
       <label class="full">Job<input id="fTitle" required></label>
       <label class="full">Location<input id="fLoc"></label>
-      <label>Hours<input id="fHours" type="number" inputmode="decimal" min="0" step="0.25"></label>
       <label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>Fee is for<select id="fBasis"><option value="job">The whole job</option><option value="day">Each day</option></select></label>
+      <p class="note full" id="fDaysNote" style="margin:-4px 0 0" hidden></p>
       <label>Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
+      <label>Hours<input id="fHours" type="number" inputmode="decimal" min="0" step="0.25"></label>
+      <label>Stage<select id="fStage"></select></label>
       <label>Pay by<input id="fDue" type="date"></label>
       <label class="full chk"><input id="fCal" type="checkbox"> Add to Google Calendar</label>
       <button class="go full" type="submit" id="fSubmit">Add job</button>
@@ -241,7 +244,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <details class="card fold"><summary><h2>Backup file</h2><small>save / restore</small></summary><div class="in"><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div></details>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
-  <p class="note" style="text-align:center;margin:0">App version 18 · Cleaner layout: compact lists, forms open when you need them · 12 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 19 · Jobs can run over several days: add a last day, fee for the whole job or per day · 12 Dec 2026</p>
 </section>
 </main>
 <nav class="tabs" aria-label="Sections">
@@ -345,9 +348,9 @@ function renderJobs(){const t=today();
   rows.forEach(j=>{const c=j.cur||'GBP';const earned=EARNED.includes(j.stage);if(earned)add(run,c,+j.fee||0);if(hideShifts&&isShift(j))return;
     const m=(j.date||'').slice(0,7);if(m!==lastM){lastM=m;const d=pd(j.date);html+=`<div class="mh"><span>${d?esc(d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})):'No date'}</span><span>${esc(fmtAll(mTot[m]||{}))}</span></div>`}
     const runTxt=Object.keys(run).length>1?fmtAll(run):money(run[c]||0,c);const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;const h=jobHours(j);
-    const when=[fmtD(pd(j.date)),j.start&&j.end?t12(j.start)+'–'+t12(j.end):'',h&&isShift(j)?(Math.round(h*100)/100)+' hrs':''].filter(Boolean).join(' · ');
+    const when=[dRange(j),j.start&&j.end?t12(j.start)+'–'+t12(j.end):'',h&&isShift(j)?(Math.round(h*100)/100)+' hrs':''].filter(Boolean).join(' · ');
     const pay=j.inv||j.due?`<div class="sub ${late?'late':''}">${j.inv?'Invoice '+esc(j.inv)+' · ':''}${j.due?(late?'Overdue – was due ':'Pay by ')+esc(fmtD(pd(j.due))):''}</div>`:'';
-    html+=`<div class="job tap" data-job="${esc(j.id)}"><div class="row1"><b>${esc(j.title)}<span class="tag${late?' r':j.stage==='Paid'?' g':''}">${late?'Overdue':esc(STAGE_TAG[j.stage]||j.stage)}</span></b><span class="amt">${esc(money(j.fee,j.cur))}${earned&&filt==='Cricketers'?`<span class="rtot">running ${esc(runTxt)}</span>`:''}</span></div>
+    html+=`<div class="job tap" data-job="${esc(j.id)}"><div class="row1"><b>${esc(j.title)}<span class="tag${late?' r':j.stage==='Paid'?' g':''}">${late?'Overdue':esc(STAGE_TAG[j.stage]||j.stage)}</span></b><span class="amt">${esc(money(j.fee,j.cur))}${j.dayRate?`<span class="rtot">${esc(money(j.dayRate,j.cur))}/day</span>`:''}${earned&&filt==='Cricketers'?`<span class="rtot">running ${esc(runTxt)}</span>`:''}</span></div>
     <div class="sub">${esc(when)} · ${esc(j.client)}${j.loc&&!sameClient(j.loc,j.client)?' · '+esc(j.loc):''}${j.calId?' · in calendar':''}</div>${pay}
     <div class="acts row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-edit="${esc(j.id)}">Edit</button>${isShift(j)?'':`<button type="button" data-contract="${esc(j.id)}">${j.contract?'Contract ✓':'Contract'}</button>`}<button type="button" class="del" data-del="${esc(j.id)}">Remove</button></div></div>`});
   try{const n=readyClients().length;$('invHint').textContent=n?n+' client'+(n==1?'':'s')+' ready':''}catch(e){}
@@ -363,11 +366,16 @@ $('jobs').addEventListener('click',e=>{const sf=e.target.closest('[data-f]');if(
 /* ---------- Add / edit a job ---------- */
 let editId=null;
 function setFormMode(){const on=!!editId;$('formTitle').textContent=on?'Edit job':'Add a job';$('fSubmit').textContent=on?'Save changes':'Add job';$('cancelEdit').hidden=!on;$('quickShift').hidden=on}
-function resetForm(){editId=null;$('addForm').reset();$('fStage').value='Booked';$('fCal').checked=gValid();$('fNote').textContent='';setFormMode()}
+function resetForm(){editId=null;$('addForm').reset();$('fDaysNote').hidden=true;$('fStage').value='Booked';$('fCal').checked=gValid();$('fNote').textContent='';setFormMode()}
 function startEdit(id){const j=jobs.find(x=>x.id===id);if(!j)return;editId=id;
-  $('fDate').value=j.date||'';$('fStage').value=j.stage;$('fStart').value=j.start||'';$('fEnd').value=j.end||'';$('fClient').value=j.client||'';$('fTitle').value=j.title||'';$('fLoc').value=j.loc||'';
-  $('fHours').value=j.hours??'';$('fFee').value=j.fee??'';$('fCur').value=j.cur||'GBP';$('fDue').value=j.due||'';$('fCal').checked=!!j.calId;setFormMode();
+  $('fDate').value=j.date||'';$('fDateTo').value=j.dateTo||'';$('fBasis').value=j.dayRate?'day':'job';$('fStage').value=j.stage;$('fStart').value=j.start||'';$('fEnd').value=j.end||'';$('fClient').value=j.client||'';$('fTitle').value=j.title||'';$('fLoc').value=j.loc||'';
+  $('fHours').value=j.hours??'';$('fFee').value=j.dayRate||j.fee||'';$('fCur').value=j.cur||'GBP';$('fDue').value=j.due||'';$('fCal').checked=!!j.calId;setFormMode();
   $('jobCard').open=true;$('jobCard').scrollIntoView({behavior:'smooth',block:'start'})}
+function daysNote(){const v={date:$('fDate').value,dateTo:$('fDateTo').value};const n=jobDays(v),fee=+$('fFee').value||0,el=$('fDaysNote');
+  if(v.dateTo&&v.date&&v.dateTo<v.date){el.hidden=false;el.textContent='The last day is before the first day.';return}
+  el.hidden=n<2;if(n>1)el.textContent=`${n} days`+(fee?($('fBasis').value==='day'?` · ${money(fee*n,$('fCur').value)} in total`:` · ${money(fee,$('fCur').value)} for the whole job`):'')}
+['fDate','fDateTo','fFee','fBasis','fCur'].forEach(i=>$(i).addEventListener('input',daysNote));
+$('fDate').addEventListener('change',()=>{if($('fDateTo').value&&$('fDateTo').value<$('fDate').value)$('fDateTo').value='';$('fDateTo').min=$('fDate').value;daysNote()});
 $('cancelEdit').onclick=()=>{resetForm();$('jobCard').open=false};
 const autoTitle=()=>{if(/cricketers/i.test($('fClient').value)&&(!$('fTitle').value||/^Bar shift/.test($('fTitle').value))&&$('fStart').value&&$('fEnd').value)$('fTitle').value=`Bar shift ${t12($('fStart').value)}–${t12($('fEnd').value)}`};
 const calcFee=src=>{if(src==='time'&&$('fStart').value&&$('fEnd').value)$('fHours').value=Math.round(hoursBetween($('fStart').value,$('fEnd').value)*100)/100;
@@ -375,16 +383,19 @@ const calcFee=src=>{if(src==='time'&&$('fStart').value&&$('fEnd').value)$('fHour
 $('fStart').addEventListener('change',()=>calcFee('time'));$('fEnd').addEventListener('change',()=>calcFee('time'));$('fHours').addEventListener('input',()=>calcFee());$('fClient').addEventListener('change',()=>calcFee());
 $('quickShift').onclick=()=>{resetForm();$('fClient').value='The Cricketers';$('fLoc').value='The Cricketers';$('fStart').value='16:00';$('fEnd').value='23:00';$('fCur').value='GBP';$('fStage').value='Booked';calcFee('time');$('fDate').focus()};
 $('addForm').addEventListener('submit',async e=>{e.preventDefault();
-  const v={date:$('fDate').value,stage:$('fStage').value,start:$('fStart').value,end:$('fEnd').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),hours:$('fHours').value===''?null:+$('fHours').value,fee:+$('fFee').value||0,cur:$('fCur').value,due:$('fDue').value};
+  const dTo=$('fDateTo').value,d0=$('fDate').value;if(dTo&&dTo<d0){$('fNote').textContent='The last day is before the first day.';return}
+  const v={date:d0,dateTo:dTo&&dTo>d0?dTo:'',stage:$('fStage').value,start:$('fStart').value,end:$('fEnd').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),hours:$('fHours').value===''?null:+$('fHours').value,fee:+$('fFee').value||0,cur:$('fCur').value,due:$('fDue').value};
   if(/cricketers/i.test(v.client))v.kind='shift';
-  let j;if(editId){j=jobs.find(x=>x.id===editId);if(!j){resetForm();return}Object.assign(j,v)}else{j={id:'j'+Date.now().toString(36),...v};jobs.push(j)}
+  if($('fBasis').value==='day'&&v.dateTo){v.dayRate=v.fee;v.fee=r2(v.fee*jobDays(v))}else v.dayRate=null;if(!v.dateTo)delete v.dateTo;
+  let j;if(editId){j=jobs.find(x=>x.id===editId);if(!j){resetForm();return}Object.assign(j,v);if(!v.dateTo)delete j.dateTo;if(!v.dayRate)delete j.dayRate}else{j={id:'j'+Date.now().toString(36),...v};if(!j.dayRate)delete j.dayRate;jobs.push(j)}
   const wantCal=$('fCal').checked,wasEdit=!!editId;saveAll();resetForm();if(!wantCal)$('jobCard').open=false;filt=isShift(j)?'Cricketers':'Open';renderJobs();
   toast(wasEdit?'Changes saved':'Job added',false);
   if(wantCal)await syncCalendar(j)});
 async function syncCalendar(j){
   if(!hasScope(S_CAL_W)){$('fNote').textContent=gValid()?'Reconnect Google in Settings to allow adding to your calendar.':'Sign in to Google in Settings to add jobs to your calendar.';return}
   const ev={summary:isShift(j)?`The Cricketers – ${j.title}`:j.title,location:j.loc||undefined,description:`${j.client}${j.fee?' · '+money(j.fee,j.cur):''}\nAdded from LAM Desk`};
-  if(j.start&&j.end){const endDate=j.end<=j.start?iso(addDays(pd(j.date),1)):j.date;ev.start={dateTime:`${j.date}T${j.start}:00`,timeZone:'Europe/London'};ev.end={dateTime:`${endDate}T${j.end}:00`,timeZone:'Europe/London'}}
+  if(multiDay(j)){ev.start={date:j.date};ev.end={date:iso(addDays(pd(j.dateTo),1))};if(j.start&&j.end)ev.description+=`\nEach day ${t12(j.start)}–${t12(j.end)}`}
+  else if(j.start&&j.end){const endDate=j.end<=j.start?iso(addDays(pd(j.date),1)):j.date;ev.start={dateTime:`${j.date}T${j.start}:00`,timeZone:'Europe/London'};ev.end={dateTime:`${endDate}T${j.end}:00`,timeZone:'Europe/London'}}
   else{ev.start={date:j.date};ev.end={date:iso(addDays(pd(j.date),1))}}
   try{const base='https://www.googleapis.com/calendar/v3/calendars/primary/events';
     const r=j.calId?await gapi(`${base}/${encodeURIComponent(j.calId)}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(ev)}).catch(async x=>{if(x?.status===404||x?.status===410)return gapi(base,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ev)});throw x})
@@ -468,6 +479,10 @@ const payDetails=()=>({...PAY_DEF,...store.get('lam-pay',{})});
 const gbp=v=>'£'+(Math.round((+v||0)*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 const qtyTxt=q=>{q=+q;return q===Math.trunc(q)?q.toLocaleString('en-GB'):q.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1})};
 const dMon=s=>{const d=pd(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''};
+function multiDay(j){return!!(j&&j.dateTo&&j.date&&j.dateTo>j.date)}
+function jobDays(j){return multiDay(j)?Math.round((pd(j.dateTo)-pd(j.date))/864e5)+1:1}
+function dRange(j){if(!multiDay(j))return fmtD(pd(j.date));const a=pd(j.date),b=pd(j.dateTo);
+  const l=a.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',...(a.getMonth()!==b.getMonth()?{month:'short'}:{})});return `${l} – ${fmtD(b)} · ${jobDays(j)} days`}
 const dLong=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const ymd=d=>iso(d).replace(/-/g,'');
 const r2=v=>Math.round((+v||0)*100)/100;
@@ -484,6 +499,7 @@ function invoiceLines(c){const{js,xs}=invoiceData(c);const rate=+$('iFx').value|
   js.forEach(j=>{const cur=j.cur||'GBP',fee=+j.fee||0;
     if(cur!=='GBP'){const v=rate?r2(fee*rate):0;L.push({desc:`${j.title} – flat fee (${money(fee,cur)} @ ${rate?rate.toFixed(4):'?'}, ${dLong(dd)})`,qty:1,rate:v,amount:v,fx:true});return}
     const h=isShift(j)?jobHours(j):0;let extra='';if(h){extra=Math.abs(h*CR_RATE-fee)<0.02&&sameClient(j.client,'The Cricketers')?` (${Math.round(h*100)/100} hrs @ £${CR_RATE.toFixed(2)})`:` (${Math.round(h*100)/100} hrs)`}
+    if(multiDay(j)){const n=jobDays(j),dr=+j.dayRate||0;L.push({desc:`${dMon(j.date)}–${dMon(j.dateTo)} – ${j.title}`+(dr?'':` (${n} days)`),qty:dr?n:1,rate:dr||fee,amount:r2(fee)});return}
     L.push({desc:`${dMon(j.date)} – ${j.title}${extra}`,qty:1,rate:fee,amount:r2(fee)})});
   const seen={};xs.forEach(x=>{const k=(x.desc||'').toLowerCase();seen[k]=(seen[k]||0)+1});
   xs.forEach(x=>{const base=(x.desc||'Expense')+(x.miles?` (${x.miles} miles @ £${MILE.toFixed(2)})`:'');L.push({desc:seen[(x.desc||'').toLowerCase()]>1?`${base} – ${dMon(x.date)}`:base,qty:1,rate:+x.amount||0,amount:r2(x.amount)})});
@@ -623,10 +639,10 @@ function renderHero(){const t=today();
   const up=events.map(e=>({t:e.summary||'Untitled',d:pd(e.start?.date||e.start?.dateTime),loc:e.location})).filter(e=>e.d&&e.d>=t&&!/cricketers|bar shift/i.test(e.t));
   const ns=jobs.filter(j=>isShift(j)&&j.stage!=='Paid'&&!EARNED.includes(j.stage)&&pd(j.date)>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const shiftLine=ns?`<div class="shiftline">Next bar shift: <b>${esc(fmtD(pd(ns.date)))}</b> · ${esc(ns.start&&ns.end?t12(ns.start)+'–'+t12(ns.end):ns.title.replace(/^Bar shift /,''))}</div>`:'';
-  const jUp=jobs.filter(j=>!isShift(j)&&j.stage!=='Paid'&&pd(j.date)>=t).map(j=>({t:j.title,d:pd(j.date),loc:j.loc,who:j.client})).sort((a,b)=>a.d-b.d);
+  const jUp=jobs.filter(j=>!isShift(j)&&j.stage!=='Paid'&&pd(multiDay(j)?j.dateTo:j.date)>=t).map(j=>({t:j.title,d:pd(j.date)<t?t:pd(j.date),loc:j.loc,who:j.client,range:multiDay(j)?dRange(j):''})).sort((a,b)=>a.d-b.d);
   const n=[up[0],jUp[0]].filter(Boolean).sort((a,b)=>a.d-b.d)[0];const v=$('next');
   if(!n)v.innerHTML='<i></i><div class="rec"><span class="tally"></span>Standby</div><h1>No shoots booked yet</h1><div class="meta">Add a job, or connect your calendar in Settings.</div>';
-  else{const days=Math.round((n.d-t)/864e5);v.innerHTML=`<i></i><div class="rec"><span class="tally"></span>${days<=0?'On air today':'Next shoot'}</div><h1>${esc(n.t)}</h1><div class="meta"><span>${esc(fmtD(n.d))}</span>${n.loc?`<span>${esc(n.loc)}</span>`:''}${n.who?`<span>${esc(n.who)}</span>`:''}</div><div class="cd">${days<=0?'Today':days}${days>0?`<span>day${days==1?'':'s'} to go</span>`:''}</div>`}
+  else{const days=Math.round((n.d-t)/864e5);v.innerHTML=`<i></i><div class="rec"><span class="tally"></span>${days<=0?'On air today':'Next shoot'}</div><h1>${esc(n.t)}</h1><div class="meta"><span>${esc(n.range||fmtD(n.d))}</span>${n.loc?`<span>${esc(n.loc)}</span>`:''}${n.who?`<span>${esc(n.who)}</span>`:''}</div><div class="cd">${days<=0?'Today':days}${days>0?`<span>day${days==1?'':'s'} to go</span>`:''}</div>`}
   v.insertAdjacentHTML('beforeend',shiftLine);
   const owed={};jobs.filter(j=>j.stage==='Shot'||j.stage==='Invoiced').forEach(j=>add(owed,j.cur||'GBP',+j.fee||0));
   const overdue=jobs.filter(j=>j.stage!=='Paid'&&j.due&&pd(j.due)<t).length;
@@ -912,6 +928,7 @@ function matchClient(name){const n=normC(name);return allClients().find(c=>normC
 function allClients(){const have=clientNames().filter(c=>!/^business$/i.test(c));return[...have,...KNOWN_CLIENTS.filter(k=>!have.some(c=>normC(c)===normC(k)))]}
 const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
 function jobEnd(j){const d=pd(j.date);if(!d)return null;
+  if(multiDay(j)){const e=pd(j.dateTo);if(j.end){const[h,mi]=j.end.split(':').map(Number);e.setHours(h,mi,0,0);if(j.start&&j.end<=j.start)e.setDate(e.getDate()+1);return e}return addDays(e,1)}
   const m=/\b(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]{3})/.exec(j.title||'');
   if(m&&+m[1]===d.getDate()&&MON[m[3].toLowerCase()]!=null){const e=new Date(d.getFullYear(),MON[m[3].toLowerCase()],+m[2]);if(e<d)e.setFullYear(e.getFullYear()+1);return addDays(e,1)}
   if(j.end){const[h,mi]=j.end.split(':').map(Number);const e=new Date(d);e.setHours(h,mi,0,0);if(j.start&&j.end<=j.start)e.setDate(e.getDate()+1);return e}
@@ -937,6 +954,7 @@ async function importCalendar(){if(!(hasScope(S_CAL_R)||hasScope(S_CAL_W)))retur
     else{j.title=title||`${client} work day`;if(start&&end){j.start=start;j.end=end}}
     const money_=/£\s?([\d,]+(?:\.\d{1,2})?)/.exec(s+' '+(ev.description||'')),usd=/(?:US)?\$\s?([\d,]+(?:\.\d{1,2})?)/.exec(s+' '+(ev.description||''));
     if(money_)j.fee=+money_[1].replace(/,/g,'');else if(usd){j.fee=+usd[1].replace(/,/g,'');j.cur='USD'}
+    if(ev.start?.date&&ev.end?.date){const last=iso(addDays(pd(ev.end.date),-1));if(last>date)j.dateTo=last}
     j.stage=(jobEnd(j)||Infinity)<=now?'Shot':'Booked';added.push(j)}
   store.set('lam-calseen',[...seen].slice(-800));
   if(added.length){undoState=snap();jobs.push(...added);saveAll();toast(added.length===1?`Added ${added[0].title} from your calendar`:`Added ${added.length} bookings from your calendar`,true)}}
