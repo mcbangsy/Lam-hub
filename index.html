@@ -124,7 +124,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
       <label class="full">Job<input id="fTitle" required></label>
       <label class="full">Location<input id="fLoc"></label>
       <label>Fee<input id="fFee" type="number" inputmode="decimal" min="0" step="any"></label>
-      <label>Fee is for<select id="fBasis"><option value="job">The whole job</option><option value="day">Each day</option></select></label>
+      <label>Fee is for<select id="fBasis"><option value="job">The whole job</option><option value="day">Each day</option><option value="month">Each month</option></select></label>
       <p class="note full" id="fDaysNote" style="margin:-4px 0 0" hidden></p>
       <label>Currency<select id="fCur"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
       <label>Hours<input id="fHours" type="number" inputmode="decimal" min="0" step="0.25"></label>
@@ -244,7 +244,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
   <details class="card fold"><summary><h2>Backup file</h2><small>save / restore</small></summary><div class="in"><p class="note" style="margin:0">A copy you keep yourself, as well as Drive.</p>
     <div class="row"><button id="exp" type="button">Save backup</button><button id="copyBk" type="button">Copy backup</button><label class="btn" style="color:var(--ink)">Restore<input id="imp" type="file" accept="application/json,.json" hidden></label></div><p class="note" id="bkNote" style="margin:0"></p></div></details>
   <div class="card"><div class="hd"><h2>Toolkit</h2><small>Opens in Claude</small></div><div class="tools" id="tools"></div></div>
-  <p class="note" style="text-align:center;margin:0">App version 19 · Jobs can run over several days: add a last day, fee for the whole job or per day · 12 Dec 2026</p>
+  <p class="note" style="text-align:center;margin:0">App version 20 · Fees can be per month too: a monthly job is saved as one job per month · 12 Dec 2026</p>
 </section>
 </main>
 <nav class="tabs" aria-label="Sections">
@@ -348,9 +348,9 @@ function renderJobs(){const t=today();
   rows.forEach(j=>{const c=j.cur||'GBP';const earned=EARNED.includes(j.stage);if(earned)add(run,c,+j.fee||0);if(hideShifts&&isShift(j))return;
     const m=(j.date||'').slice(0,7);if(m!==lastM){lastM=m;const d=pd(j.date);html+=`<div class="mh"><span>${d?esc(d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})):'No date'}</span><span>${esc(fmtAll(mTot[m]||{}))}</span></div>`}
     const runTxt=Object.keys(run).length>1?fmtAll(run):money(run[c]||0,c);const late=j.stage!=='Paid'&&j.due&&pd(j.due)<t;const h=jobHours(j);
-    const when=[dRange(j),j.start&&j.end?t12(j.start)+'–'+t12(j.end):'',h&&isShift(j)?(Math.round(h*100)/100)+' hrs':''].filter(Boolean).join(' · ');
+    const when=[j.monthRate?(multiDay(j)?dRange(j).replace(/ · \d+ days$/,''):fmtD(pd(j.date)))+' · monthly':dRange(j),j.start&&j.end?t12(j.start)+'–'+t12(j.end):'',h&&isShift(j)?(Math.round(h*100)/100)+' hrs':''].filter(Boolean).join(' · ');
     const pay=j.inv||j.due?`<div class="sub ${late?'late':''}">${j.inv?'Invoice '+esc(j.inv)+' · ':''}${j.due?(late?'Overdue – was due ':'Pay by ')+esc(fmtD(pd(j.due))):''}</div>`:'';
-    html+=`<div class="job tap" data-job="${esc(j.id)}"><div class="row1"><b>${esc(j.title)}<span class="tag${late?' r':j.stage==='Paid'?' g':''}">${late?'Overdue':esc(STAGE_TAG[j.stage]||j.stage)}</span></b><span class="amt">${esc(money(j.fee,j.cur))}${j.dayRate?`<span class="rtot">${esc(money(j.dayRate,j.cur))}/day</span>`:''}${earned&&filt==='Cricketers'?`<span class="rtot">running ${esc(runTxt)}</span>`:''}</span></div>
+    html+=`<div class="job tap" data-job="${esc(j.id)}"><div class="row1"><b>${esc(j.title)}<span class="tag${late?' r':j.stage==='Paid'?' g':''}">${late?'Overdue':esc(STAGE_TAG[j.stage]||j.stage)}</span></b><span class="amt">${esc(money(j.fee,j.cur))}${j.dayRate?`<span class="rtot">${esc(money(j.dayRate,j.cur))}/day</span>`:j.monthRate?'<span class="rtot">a month</span>':''}${earned&&filt==='Cricketers'?`<span class="rtot">running ${esc(runTxt)}</span>`:''}</span></div>
     <div class="sub">${esc(when)} · ${esc(j.client)}${j.loc&&!sameClient(j.loc,j.client)?' · '+esc(j.loc):''}${j.calId?' · in calendar':''}</div>${pay}
     <div class="acts row"><select data-id="${esc(j.id)}" aria-label="Stage">${STAGES.map(s=>`<option value="${s}"${s===j.stage?' selected':''}>${isShift(j)&&s==='Shot'?'Worked':s}</option>`).join('')}</select><button type="button" data-edit="${esc(j.id)}">Edit</button>${isShift(j)?'':`<button type="button" data-contract="${esc(j.id)}">${j.contract?'Contract ✓':'Contract'}</button>`}<button type="button" class="del" data-del="${esc(j.id)}">Remove</button></div></div>`});
   try{const n=readyClients().length;$('invHint').textContent=n?n+' client'+(n==1?'':'s')+' ready':''}catch(e){}
@@ -368,11 +368,13 @@ let editId=null;
 function setFormMode(){const on=!!editId;$('formTitle').textContent=on?'Edit job':'Add a job';$('fSubmit').textContent=on?'Save changes':'Add job';$('cancelEdit').hidden=!on;$('quickShift').hidden=on}
 function resetForm(){editId=null;$('addForm').reset();$('fDaysNote').hidden=true;$('fStage').value='Booked';$('fCal').checked=gValid();$('fNote').textContent='';setFormMode()}
 function startEdit(id){const j=jobs.find(x=>x.id===id);if(!j)return;editId=id;
-  $('fDate').value=j.date||'';$('fDateTo').value=j.dateTo||'';$('fBasis').value=j.dayRate?'day':'job';$('fStage').value=j.stage;$('fStart').value=j.start||'';$('fEnd').value=j.end||'';$('fClient').value=j.client||'';$('fTitle').value=j.title||'';$('fLoc').value=j.loc||'';
-  $('fHours').value=j.hours??'';$('fFee').value=j.dayRate||j.fee||'';$('fCur').value=j.cur||'GBP';$('fDue').value=j.due||'';$('fCal').checked=!!j.calId;setFormMode();
+  $('fDate').value=j.date||'';$('fDateTo').value=j.dateTo||'';$('fBasis').value=j.monthRate?'month':j.dayRate?'day':'job';$('fStage').value=j.stage;$('fStart').value=j.start||'';$('fEnd').value=j.end||'';$('fClient').value=j.client||'';$('fTitle').value=j.title||'';$('fLoc').value=j.loc||'';
+  $('fHours').value=j.hours??'';$('fFee').value=j.monthRate||j.dayRate||j.fee||'';$('fCur').value=j.cur||'GBP';$('fDue').value=j.due||'';$('fCal').checked=!!j.calId;setFormMode();
   $('jobCard').open=true;$('jobCard').scrollIntoView({behavior:'smooth',block:'start'})}
 function daysNote(){const v={date:$('fDate').value,dateTo:$('fDateTo').value};const n=jobDays(v),fee=+$('fFee').value||0,el=$('fDaysNote');
   if(v.dateTo&&v.date&&v.dateTo<v.date){el.hidden=false;el.textContent='The last day is before the first day.';return}
+  if($('fBasis').value==='month'){const m=monthPieces(v.date||iso(today()),v.dateTo||v.date).length;el.hidden=false;
+    el.textContent=(m>1?`${m} months (${monthName(v.date)} – ${monthName(v.dateTo)}) · ${fee?money(fee*m,$('fCur').value)+' in total · ':''}saved as one job per month, each invoiced at its month end`:`One month${fee?' · '+money(fee,$('fCur').value):''} · add a last day to cover several months`);return}
   el.hidden=n<2;if(n>1)el.textContent=`${n} days`+(fee?($('fBasis').value==='day'?` · ${money(fee*n,$('fCur').value)} in total`:` · ${money(fee,$('fCur').value)} for the whole job`):'')}
 ['fDate','fDateTo','fFee','fBasis','fCur'].forEach(i=>$(i).addEventListener('input',daysNote));
 $('fDate').addEventListener('change',()=>{if($('fDateTo').value&&$('fDateTo').value<$('fDate').value)$('fDateTo').value='';$('fDateTo').min=$('fDate').value;daysNote()});
@@ -386,8 +388,16 @@ $('addForm').addEventListener('submit',async e=>{e.preventDefault();
   const dTo=$('fDateTo').value,d0=$('fDate').value;if(dTo&&dTo<d0){$('fNote').textContent='The last day is before the first day.';return}
   const v={date:d0,dateTo:dTo&&dTo>d0?dTo:'',stage:$('fStage').value,start:$('fStart').value,end:$('fEnd').value,client:$('fClient').value.trim(),title:$('fTitle').value.trim(),loc:$('fLoc').value.trim(),hours:$('fHours').value===''?null:+$('fHours').value,fee:+$('fFee').value||0,cur:$('fCur').value,due:$('fDue').value};
   if(/cricketers/i.test(v.client))v.kind='shift';
-  if($('fBasis').value==='day'&&v.dateTo){v.dayRate=v.fee;v.fee=r2(v.fee*jobDays(v))}else v.dayRate=null;if(!v.dateTo)delete v.dateTo;
-  let j;if(editId){j=jobs.find(x=>x.id===editId);if(!j){resetForm();return}Object.assign(j,v);if(!v.dateTo)delete j.dateTo;if(!v.dayRate)delete j.dayRate}else{j={id:'j'+Date.now().toString(36),...v};if(!j.dayRate)delete j.dayRate;jobs.push(j)}
+  const basis=$('fBasis').value;
+  if(basis==='month'){const rate=v.fee;const ps=monthPieces(v.date,v.dateTo);const base='j'+Date.now().toString(36);const made=[];
+    ps.forEach(([a,b],i)=>{const piece={...v,date:a,dateTo:b>a?b:'',fee:rate,monthRate:rate,dayRate:null,series:ps.length>1?base:(editId?jobs.find(x=>x.id===editId)?.series:'')||''};
+      if(!piece.dateTo)delete piece.dateTo;delete piece.dayRate;if(!piece.series)delete piece.series;
+      let j;if(i===0&&editId){j=jobs.find(x=>x.id===editId);if(!j)return;for(const k of['dateTo','dayRate','series'])delete j[k];Object.assign(j,piece)}else{j={id:base+(i?'-'+i:''),...piece};jobs.push(j)}made.push(j)});
+    const wantCal=$('fCal').checked,wasEdit=!!editId;saveAll();resetForm();if(!wantCal)$('jobCard').open=false;filt='Open';renderJobs();
+    toast(made.length>1?`${made.length} monthly jobs added – one per month`:(wasEdit?'Changes saved':'Job added'),false);
+    if(wantCal)for(const j of made)await syncCalendar(j);return}
+  if(basis==='day'&&v.dateTo){v.dayRate=v.fee;v.fee=r2(v.fee*jobDays(v))}else v.dayRate=null;if(!v.dateTo)delete v.dateTo;
+  let j;if(editId){j=jobs.find(x=>x.id===editId);if(!j){resetForm();return}Object.assign(j,v);if(!v.dateTo)delete j.dateTo;if(!v.dayRate)delete j.dayRate;delete j.monthRate}else{j={id:'j'+Date.now().toString(36),...v};if(!j.dayRate)delete j.dayRate;jobs.push(j)}
   const wantCal=$('fCal').checked,wasEdit=!!editId;saveAll();resetForm();if(!wantCal)$('jobCard').open=false;filt=isShift(j)?'Cricketers':'Open';renderJobs();
   toast(wasEdit?'Changes saved':'Job added',false);
   if(wantCal)await syncCalendar(j)});
@@ -471,7 +481,7 @@ $('expForm').addEventListener('submit',async e=>{e.preventDefault();let receipt=
   e.target.reset();$('eDate').value=iso(new Date());saveAll();toast('Expense added',false)});
 
 /* ---------- Invoices (same branded A4 design as the month-end invoices Claude makes) ---------- */
-const invJobs=c=>jobs.filter(j=>j.stage==='Shot'&&sameClient(j.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
+const invJobs=c=>jobs.filter(j=>(j.stage==='Shot'||(j.monthRate&&j.stage==='Booked'&&pd(j.dateTo||j.date)<=addDays(today(),2)))&&sameClient(j.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
 const invExps=c=>expenses.filter(x=>!x.inv&&sameClient(x.client,c)).sort((a,b)=>a.date.localeCompare(b.date));
 const CONTACTS={'the cricketers':'Lisa'};
 const PAY_DEF={ben:'Michael Bangs',sort:'',acc:'',bank:'Revolut Ltd, 30 South Colonnade, London E14 5HX, United Kingdom'};
@@ -479,6 +489,8 @@ const payDetails=()=>({...PAY_DEF,...store.get('lam-pay',{})});
 const gbp=v=>'£'+(Math.round((+v||0)*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 const qtyTxt=q=>{q=+q;return q===Math.trunc(q)?q.toLocaleString('en-GB'):q.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1})};
 const dMon=s=>{const d=pd(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''};
+function monthPieces(a,b){const out=[];let s=pd(a);const e=pd(b||a);while(s<=e){const me=new Date(s.getFullYear(),s.getMonth()+1,0);const end=me<e?me:e;out.push([iso(s),iso(end)]);s=addDays(me,1)}return out}
+const monthName=d=>pd(d)?pd(d).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'';
 function multiDay(j){return!!(j&&j.dateTo&&j.date&&j.dateTo>j.date)}
 function jobDays(j){return multiDay(j)?Math.round((pd(j.dateTo)-pd(j.date))/864e5)+1:1}
 function dRange(j){if(!multiDay(j))return fmtD(pd(j.date));const a=pd(j.date),b=pd(j.dateTo);
@@ -499,6 +511,7 @@ function invoiceLines(c){const{js,xs}=invoiceData(c);const rate=+$('iFx').value|
   js.forEach(j=>{const cur=j.cur||'GBP',fee=+j.fee||0;
     if(cur!=='GBP'){const v=rate?r2(fee*rate):0;L.push({desc:`${j.title} – flat fee (${money(fee,cur)} @ ${rate?rate.toFixed(4):'?'}, ${dLong(dd)})`,qty:1,rate:v,amount:v,fx:true});return}
     const h=isShift(j)?jobHours(j):0;let extra='';if(h){extra=Math.abs(h*CR_RATE-fee)<0.02&&sameClient(j.client,'The Cricketers')?` (${Math.round(h*100)/100} hrs @ £${CR_RATE.toFixed(2)})`:` (${Math.round(h*100)/100} hrs)`}
+    if(j.monthRate){L.push({desc:`${j.title} – ${monthName(j.date)}`,qty:1,rate:fee,amount:r2(fee)});return}
     if(multiDay(j)){const n=jobDays(j),dr=+j.dayRate||0;L.push({desc:`${dMon(j.date)}–${dMon(j.dateTo)} – ${j.title}`+(dr?'':` (${n} days)`),qty:dr?n:1,rate:dr||fee,amount:r2(fee)});return}
     L.push({desc:`${dMon(j.date)} – ${j.title}${extra}`,qty:1,rate:fee,amount:r2(fee)})});
   const seen={};xs.forEach(x=>{const k=(x.desc||'').toLowerCase();seen[k]=(seen[k]||0)+1});
