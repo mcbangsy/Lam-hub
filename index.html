@@ -323,6 +323,14 @@ const SEED=[{"id": "cr-2026-11-29", "date": "2026-11-29", "client": "The Cricket
    if(have){for(const k of ['start','end','hours'])if(have[k]==null){have[k]=s[k];ch=true}if(!have.kind){have.kind='shift';ch=true}return}
    if(done.includes(s.id))return;jobs.push({...s,stage:(jobEnd(s)||Infinity)<=new Date()?'Shot':'Booked'});done.push(s.id);ch=true});
  if(ch){store.set('lam-jobs',jobs);store.set('lam-seeded',done)}}
+// 2027 MSA contract (signed 29 Oct 2026): £2,500 a month Jan–Jul, paid on the last day of each month. Runs once.
+if(!store.get('lam-fix-msa2027',false)){const isMsa=j=>/my sports analys|^msa$/i.test(j.client||'');
+ jobs=jobs.filter(j=>!(j.calId==='q8atl9f254bc1ag0jte9u9ig8k'||(isMsa(j)&&j.date==='2027-01-02'&&+j.fee===150&&!j.monthRate)));
+ const M=[['2027-01-02','2027-01-31','USPA Florida Season','National polo centre','7vtpd8e3ac3apojdk0foihmqlg'],['2027-02-01','2027-02-28','USPA Florida Season','National polo centre','ggm3mn5hmmfjl1p6h6gtff0js0'],['2027-03-01','2027-03-31','USPA Florida Season','National polo centre','gan98ifsqdg01s3fnh9rhacm5g'],['2027-04-01','2027-04-20','USPA Florida Season','National polo centre','mafqhlde1ku801t7sqn0armi8k'],['2027-05-01','2027-05-31','MSA UK Season','UK – matches as scheduled by MSA','5pgjumn408nfdul3f19eb8sbc4'],['2027-06-01','2027-06-30','MSA UK Season','UK – matches as scheduled by MSA','0dce8bn5bvg9imnn6kgke2ecuo'],['2027-07-01','2027-07-31','MSA UK Season','UK – matches as scheduled by MSA','fpcb7ttjueqd1erb55i043n6tc']];
+ const have=jobs.filter(j=>isMsa(j)&&j.monthRate&&/^2027-0[1-7]/.test(j.date||''));const series=(have.find(j=>j.series)||{}).series||'msa2027';
+ M.forEach(([a,b,t,l,cal])=>{if(have.some(j=>j.date.slice(0,7)===a.slice(0,7))||jobs.some(j=>j.calId===cal))return;
+   jobs.push({id:'msa27-'+a.slice(0,7),date:a,dateTo:b,client:'My Sports Analysis Ltd',title:t,loc:l,fee:2500,monthRate:2500,cur:'GBP',due:a.slice(0,8)+String(new Date(+a.slice(0,4),+a.slice(5,7),0).getDate()).padStart(2,'0'),stage:'Booked',series,calId:cal})});
+ store.set('lam-jobs',jobs);store.set('lam-fix-msa2027',true)}
 const jobHours=j=>j.hours!=null&&j.hours!==''?+j.hours:(j.start&&j.end?hoursBetween(j.start,j.end):(isShift(j)?(+j.fee||0)/CR_RATE:0));
 let backupT;
 function saveAll(){const ok=store.set('lam-jobs',jobs)&&store.set('lam-expenses',expenses);if(!ok)toast('Phone storage is full – remove some receipt photos',false);renderAll();clearTimeout(backupT);backupT=setTimeout(()=>driveBackup(false),3000)}
