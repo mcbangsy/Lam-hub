@@ -72,6 +72,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 .rep summary{list-style:none;cursor:pointer}.rep summary::-webkit-details-marker{display:none}.rtext{margin-top:10px;font-size:15px;line-height:1.45}.rtext h4{margin:14px 0 4px;font-size:15px;color:var(--ink)}.rtext p{margin:4px 0}.rtext ul{margin:4px 0;padding-left:20px}.rtext a{color:inherit}.auto p{margin:8px 0}.auto .rec{color:var(--ink)}.auto .row{margin-top:6px}
 .sum .wide,.form .wide{grid-column:1/-1}.rule{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
 .rpick .rlab{display:block;font-size:14px;color:var(--mute,#9aa0aa);margin-bottom:4px}.rpick label.btn{flex:1 1 140px;font-size:15px}.rprev{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.rprev img{max-height:70px;border-radius:6px;border:1px solid var(--line)}.rprev button{min-height:34px;font-size:14px;padding:0 10px}
+.rbtn.sm{min-height:36px;font-size:14px;padding:0 12px;display:inline-flex}.rbtn input{display:none}
 .rcpt{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line);object-fit:cover}
 .ipv{background:#fff;color:#2b2b2b;border-radius:10px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;font-size:12px}
 .ipv-h{background:#0e0f12;border-bottom:3px solid #e5322d;display:flex;justify-content:space-between;align-items:center;padding:8px 12px}.ipv-h img{height:40px;width:auto}
@@ -443,10 +444,11 @@ function taxYearStart(d=new Date()){const y=d.getMonth()>3||(d.getMonth()===3&&d
 let xFilter='all',xGroup='cat';
 const X_FILTERS=[['all','All'],['claim','To claim'],['invoiced','Invoiced'],['business','Business'],['sort','To sort']];
 const X_GROUPS=[['cat','By category'],['client','By client'],['month','By month']];
+const rcptBtn=(x,cls='')=>`<label class="btn rbtn ${cls}">${x.receipt?'📷 Change receipt':'📎 Add receipt'}<input data-xrc="${esc(x.id)}" type="file" accept="image/*" hidden></label>`;
 function xRow(x){return`<div class="job tap"><div class="row1"><b>${esc(x.desc||'(no description)')}</b><span class="amt">${fxPending(x)?esc(fxTxt(x.fx,x.cur)):isFx(x)&&+x.amount>0?esc(money(x.amount))+`<span class="rtot">${esc(fxTxt(x.fx,x.cur))}</span>`:+x.amount>0?esc(money(x.amount)):'<span class="warn-t">no amount</span>'}</span></div>
     <div class="sub">${esc(fmtD(pd(x.date)))} · ${x.client?esc(x.client):'<b>no client</b>'} · ${esc(catOf(x))}${x.cat?'':' (guessed)'}${x.miles?' · '+esc(x.miles)+' miles':''}${x.receipt?(x.rcptLink?` · <a href="${esc(x.rcptLink)}" target="_blank" rel="noopener">receipt in Drive</a>`:' · receipt'):''} · ${isBiz(x)?'business cost':x.inv?'on invoice '+esc(x.inv):x.client?'not invoiced yet':'not claimable until sorted'}</div>
-    ${x.receipt?`<img class="rcpt" alt="Receipt" src="${esc(x.receipt)}">`:''}
-    <div class="acts row"><button type="button" data-xedit="${esc(x.id)}">Sort / edit</button><button type="button" class="del" data-xdel="${esc(x.id)}">Remove</button></div><div class="xedit" id="xe-${esc(x.id)}" hidden></div></div>`}
+    ${x.receipt?`<img class="rcpt" alt="Receipt" src="${esc(x.receipt)}">`:x.msg||x.miles?'':`<div style="margin-top:8px">${rcptBtn(x,'sm')}</div>`}
+    <div class="acts row"><button type="button" data-xedit="${esc(x.id)}">Sort / edit</button>${x.receipt?rcptBtn(x):''}<button type="button" class="del" data-xdel="${esc(x.id)}">Remove</button></div><div class="xedit" id="xe-${esc(x.id)}" hidden></div></div>`}
 function xEditor(x){const cl=xClients();
   return`<div class="form" style="margin-top:10px">
    <label class="full">Client<select data-xf="client"><option value="">– pick –</option>${cl.map(c=>`<option ${sameClient(c,x.client||'')&&x.client?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -457,7 +459,12 @@ function xEditor(x){const cl=xClients();
    <div class="full rpick"><span class="rlab">${x.receipt?'Receipt photo – replace it':'Receipt photo – add one'}</span><div class="row"><label class="btn">📷 Take photo<input data-xph="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Choose photo<input data-xph="lib" type="file" accept="image/*" hidden></label></div><div class="rprev" data-xphprev></div></div>
    <button class="go full" type="button" data-xsave="${esc(x.id)}">Save</button></div>`}
 const xPhoto=new Map();
-$('v-expenses').addEventListener('change',e=>{const i=e.target;if(!i.dataset||!i.dataset.xph)return;const box=i.closest('.xedit');const f=i.files[0];i.value='';if(!box||!f)return;
+$('v-expenses').addEventListener('change',async e=>{const i=e.target;
+  if(i.dataset&&i.dataset.xrc){const x=expenses.find(y=>y.id===i.dataset.xrc);const f=i.files[0];i.value='';if(!x||!f)return;
+    try{const small=await shrink(f),hi=await shrink(f,1800,0.82);undoState=snap();const had=!!x.receipt;x.receipt=small;rcptHi.set(x.id,hi);
+      if(x.rcptDrive&&hasScope(S_DRIVE)){gapi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(x.rcptDrive)}`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({trashed:true})}).catch(()=>{})}
+      delete x.rcptDrive;delete x.rcptLink;saveAll();toast(had?'Receipt changed':'Receipt added',true);syncReceiptPhotos()}catch(er){toast('Could not read that photo',false)}return}
+  if(!i.dataset||!i.dataset.xph)return;const box=i.closest('.xedit');const f=i.files[0];i.value='';if(!box||!f)return;
   xPhoto.set(box.id,f);const el=box.querySelector('[data-xphprev]');el.innerHTML=`<img alt="New receipt" src="${URL.createObjectURL(f)}"><span>New photo – tap Save</span>`});
 function renderExpenses(){const open=expenses.filter(x=>!x.inv&&x.client&&!isBiz(x));const claim=open.reduce((s,x)=>s+xGbp(x),0);
   $('expCount').textContent=claim?`${money(claim)} to claim`:'';
@@ -471,7 +478,7 @@ function renderExpenses(){const open=expenses.filter(x=>!x.inv&&x.client&&!isBiz
     <div class="sub">${esc(fmtD(pd(x.date)))}${x.client?' · '+esc(x.client):''} · ${esc(catOf(x))}${x.receipt?' · receipt':''}${x.msg?` · <a href="https://mail.google.com/mail/u/0/#all/${esc(x.thread||x.msg)}" target="_blank" rel="noopener">open email</a>`:''}</div>
     ${fxPending(x)?`<div class="sub">${esc(fxTxt(x.fx,x.cur))} – converted to £ on the invoice</div>`:x.msg&&!(+x.amount>0)&&!isFx(x)?'<div class="sub warn-t">No price in the email – check the attachment and type the £ amount</div>':''}
     ${!x.client?`<div class="chips" style="margin-top:8px">${xClients().map(c=>`<button type="button" data-xq="${esc(x.id)}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:8px"><button type="button" data-xedit="${esc(x.id)}" data-in="s">Sort / edit</button>${x.msg?`<button type="button" data-xnot="${esc(x.id)}">Not an expense</button>`:''}</div><div class="xedit" id="xs-${esc(x.id)}" hidden></div></div>`).join('');
+    <div class="row" style="margin-top:8px"><button type="button" data-xedit="${esc(x.id)}" data-in="s">Sort / edit</button>${x.msg?'':rcptBtn(x)}${x.msg?`<button type="button" data-xnot="${esc(x.id)}">Not an expense</button>`:''}</div><div class="xedit" id="xs-${esc(x.id)}" hidden></div></div>`).join('');
   $('xFilter').innerHTML=X_FILTERS.map(([k,n])=>`<button type="button" data-xfil="${k}" class="${k===xFilter?'on':''}">${n}</button>`).join('');
   $('xGroup').innerHTML=X_GROUPS.map(([k,n])=>`<button type="button" data-xgrp="${k}" class="${k===xGroup?'on':''}">${n}</button>`).join('');
   const list=expenses.filter(x=>xFilter==='all'||(xFilter==='claim'&&x.client&&!isBiz(x)&&!x.inv)||(xFilter==='invoiced'&&x.inv)||(xFilter==='business'&&isBiz(x))||(xFilter==='sort'&&needsSort(x))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
